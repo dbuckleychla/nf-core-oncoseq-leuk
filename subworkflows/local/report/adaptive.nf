@@ -4,11 +4,9 @@
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 
-include { QUARTO_TEXT           } from '../../../modules/local/quarto/main.nf'
 include { QUARTO_SECTION        } from '../../../modules/local/quarto/main.nf'
 include { QUARTO_FIGURE         } from '../../../modules/local/quarto/main.nf'
 include { QUARTO_TABLE_COLNAMES } from '../../../modules/local/quarto/main.nf'
-include { modifyMetaId          } from '../../../subworkflows/local/utils_nfcore_oncoseq_pipeline'
 
 
 workflow ADAPTIVE_REPORT {
@@ -18,16 +16,6 @@ workflow ADAPTIVE_REPORT {
     ch_coverage_plot
 
     main:
-
-/*
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    COLLECT SECTIONS
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-*/
-
-    // Collect sections from all analysis steps
-    // ch_sections = ch_sections.mix(SUMMARIZE_ANALYSIS.out.ch_section)
-    ch_section_inputs = Channel.empty()
 
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

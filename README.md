@@ -5,19 +5,47 @@
   </picture>
 </h1>
 
-![Status: Pre-Release](https://img.shields.io/badge/status-pre--release-important)[![AWS CI](https://img.shields.io/badge/CI%20tests-full%20size-FF9900?labelColor=000000&logo=Amazon%20AWS)](https://nf-co.re/oncoseq/results)[![Cite with Zenodo](http://img.shields.io/badge/DOI-10.5281/zenodo.XXXXXXX-1073c8?labelColor=000000)](https://doi.org/10.5281/zenodo.XXXXXXX)
-[![nf-test](https://img.shields.io/badge/unit_tests-nf--test-337ab7.svg)](https://www.nf-test.com)
+# Oncoseq for CHLA_CPM
 
-[![Nextflow](https://img.shields.io/badge/nextflow%20DSL2-%E2%89%A524.04.2-23aa62.svg)](https://www.nextflow.io/)
-[![run with docker](https://img.shields.io/badge/run%20with-docker-0db7ed?labelColor=000000&logo=docker)](https://www.docker.com/)
-[![run with singularity](https://img.shields.io/badge/run%20with-singularity-1d355c.svg?labelColor=000000)](https://sylabs.io/docs/)
-[![Launch on Seqera Platform](https://img.shields.io/badge/Launch%20%F0%9F%9A%80-Seqera%20Platform-%234256e7)](https://cloud.seqera.io/launch?pipeline=https://github.com/nf-core/oncoseq)
+This fork adapts [CHUSJ Oncoseq v1.0.2](https://github.com/chusj-pigu/nf-core-oncoseq/tree/a663a10012e467ded972f1b98ded372d5f5ef2fa) for Children's Hospital Los Angeles, Center for Personalized Medicine (CHLA_CPM). It analyses human Oxford Nanopore sequencing data and adds AWS Batch execution, extended sequencing QC, blood-focused methylation classification and an offline leukaemia review report.
 
-[![Get help on Slack](http://img.shields.io/badge/slack-nf--core%20%23oncoseq-4A154B?labelColor=000000&logo=slack)](https://nfcore.slack.com/channels/oncoseq)[![Follow on Twitter](http://img.shields.io/badge/twitter-%40nf__core-1DA1F2?labelColor=000000&logo=twitter)](https://twitter.com/nf_core)[![Follow on Mastodon](https://img.shields.io/badge/mastodon-nf__core-6364ff?labelColor=FFFFFF&logo=mastodon)](https://mstdn.science/@nf_core)[![Watch on YouTube](http://img.shields.io/badge/youtube-nf--core-FF0000?labelColor=000000&logo=youtube)](https://www.youtube.com/c/nf-core)
+The parent supplies Dorado/minimap2 processing, small-variant and structural-variant callers, copy-number analysis, phasing, PharmCAT and Quarto reporting. This fork retains its adaptive/WGS, realtime, time-series and cfDNA paths. The additions and changed behaviour are summarised here; the [detailed parent comparison](docs/upstream-differences.md) records source provenance and the code audit.
+
+## CHLA_CPM additions
+
+| Addition                         | What it does                                                                                                                                                                                                                       |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Independent AWS Batch deployment | Separates CPU, basecalling GPU, general GPU and high/low BAM queues. Whole-worker BAM reservations reduce competing disk staging. The `clinical` profile pins runtime/container versions and applies bounded resource retries.     |
+| POD5 basecalling shards          | Groups existing POD5 files deterministically, calls each group with Dorado, then consolidates uBAMs per sample/project. The default is 32 groups in `clinical`, or 1 otherwise; individual POD5 files are not split.               |
+| Tagged uBAM input                | Accepts sample-separated unaligned BAMs, checks sampled tags and streams quality filtering and alignment without writing an intermediate alignment FASTQ.                                                                          |
+| Extended cellular-DNA QC         | Adds primary-read alignment, whole-reference and exact-target coverage, enrichment and read distributions. Breadth includes 150x and 200x. Independent methylation QC supplies metrics and a final genome-wide CpG bedMethyl file. |
+| Blood Classy                     | Adds MARLIN, Lamprey, OPTiC and ALMA3.1 through a private runtime. Native scores, cutoffs and accepted-call decisions are preserved. Legacy Classy still runs and its outputs remain available.                                    |
+| Offline molecular review         | Adds VEP 115, ClinVar, gnomAD and COSMIC evidence, blood/lymphoid prioritisation, exact-allele caller agreement and conservative structural-junction matching. Complete evidence exports accompany portable HTML.                  |
+| Integrated report tabs           | Presents blood classification, separate PharmCAT/NASVAR pharmacogenomics, QC, provenance and publication references. Missing or ambiguous findings remain explicit.                                                                |
+| Output retention controls        | Publishes consolidated all-read uBAMs and aligned BAMs while making FASTQ and intermediate BAM publication opt-in. Review inputs are ordered consistently for task resume.                                                         |
+
+### Defaults to know before launching
+
+| Setting                                                 | Default behaviour                                                                   | Override or requirement                                                                                                                  |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `--qc_extended`                                         | `true` for cellular DNA; bypassed in cfDNA mode                                     | Set `false` to omit the extra QC branch.                                                                                                 |
+| `--qc_targets_bed`                                      | CHLA_CPM exact-target hg38 BED on S3                                                | Supply your own exact-target BED for another panel, assembly or storage location. This is separate from the enrichment/analysis `--bed`. |
+| `--qc_methylation`                                      | `true`                                                                              | Set `false` to retain read/coverage QC without the independent pileup.                                                                   |
+| `--classy_blood`                                        | `true` when classification runs                                                     | Requires access to the private blood image; set `false` for legacy report selection.                                                     |
+| `--classy_blood_enable_alma3`                           | `true`, with `--classy_blood_alma3_modification_mode 5mc`                           | ALMA3.1 is labelled **native approximation**; reference-implementation parity is unestablished. Set `false` to omit it.                  |
+| `--report_review`                                       | `false`; `true` with `clinical`                                                     | Requires hg38/GRCh38, VEP 115 and prepared review resources.                                                                             |
+| `--review_references`                                   | `clinical` selects `assets/CHLA_CPM_hg38.review.json`                               | Override with your reference manifest. The bundled mapping is a development mapping that permits unpinned assets.                        |
+| `--basecall_shards`                                     | `1`; `32` with `clinical`                                                           | Set `1` for a manually supplied partial Dorado resume BAM.                                                                               |
+| `--ubam_min_qscore`                                     | `10` for `--input_ubam`                                                             | Set `0` to disable the `qs` filter/requirement; methylation tags remain required.                                                        |
+| `--vep_version`                                         | `115`                                                                               | Match the selected assembly and cache.                                                                                                   |
+| `--clairsto_indel_min_af`, `--deepsomatic_indel_min_af` | `0.05` each                                                                         | Candidate-generation thresholds, separate from annotation/report filters.                                                                |
+| Read publication                                        | `--publish_ubam true`, `--publish_fastq false`, `--publish_intermediate_bams false` | Enable additional publications explicitly when required.                                                                                 |
+
+The `clinical` profile is an execution configuration for validation candidates, not evidence of clinical validation. Its CHLA_CPM defaults require readable reference storage and an accessible private classifier image.
 
 ## Dependencies
 
-- [Nextflow](https://www.nextflow.io/) ( version >= 26.04.0 & < 26.10.0 )
+- [Nextflow](https://www.nextflow.io/) (26.04.6 recommended and required by `clinical`; baseline minimum 26.04.0)
 - One of the following container engines:
   - [Docker](https://www.docker.com/)
   - [Singularity](https://sylabs.io/docs/)
@@ -25,31 +53,86 @@
 - [Java](https://www.oracle.com/java/technologies/downloads/) (required by Nextflow — see [Nextflow's Java requirements](https://www.nextflow.io/docs/latest/install.html) for the version matching your Nextflow release)
 
 > [!NOTE]
-> All pipeline tools (Dorado, minimap2, ClairS-TO, etc.) are bundled in per-process containers and pulled automatically — no manual installation needed beyond the above.
+> Pipeline tools are supplied in per-process containers. The default blood classifier requires access to its private runtime; see [Classy blood setup](docs/classy-blood.md). Use `--classy_blood false` to select legacy classification.
 
 ## Installation
 
-Refer to Nextflow documentation for installation instructions: [https://www.nextflow.io/docs/latest/getstarted.html](https://www.nextflow.io/docs/latest/getstarted.html)
-
-## Quick Start
+Clone this fork with its pinned tool modules:
 
 ```bash
-nextflow run chusj-pigu/oncoseq \
-   --input samplesheet.csv \
-   --outdir results \
-   --ref_cache /path/to/reference/cache \
-   --basecall_model 'sup' \
-   --m_bases '5mCG_5hmCG' \
-   [--realtime INT] \
-   [--skip_basecalling] \
-   [--skip_mapping]
+git clone --recurse-submodules https://github.com/dbuckleychla/nf-core-oncoseq-leuk.git
+cd nf-core-oncoseq-leuk
 ```
 
-With `--input` samplesheet:
+For an existing checkout, run `git submodule update --init --recursive`. See [operator documentation](docs/README.md) for AWS deployment, private classifier images and reference setup. Tests and generated development artifacts are not bundled in this release tree.
 
-| sample | input | tumor_type
-|--------|---------|----------|
-| sample1 | /path/to/input/ | blood |
+Refer to Nextflow documentation for installation instructions: [https://www.nextflow.io/docs/latest/getstarted.html](https://www.nextflow.io/docs/latest/getstarted.html)
+
+## Quick start
+
+### Input selection
+
+Choose one input route for the run. All examples use synthetic identifiers and placeholder paths; substitute your private input locations.
+
+| Samplesheet `input`            | Option               | Behaviour                                                                                |
+| ------------------------------ | -------------------- | ---------------------------------------------------------------------------------------- |
+| POD5 file or directory         | No skip option       | Basecall, optionally demultiplex, then align. Dorado requires an appropriate NVIDIA GPU. |
+| Basecalled FASTQ               | `--skip_basecalling` | Skip Dorado and align the reads. Retain modification tags for methylation analysis.      |
+| Sample-separated unaligned BAM | `--input_ubam`       | Validate sampled tags, filter quality and stream into alignment.                         |
+| Coordinate-sorted aligned BAM  | `--skip_mapping`     | Skip basecalling and alignment.                                                          |
+
+A POD5 samplesheet:
+
+```csv
+sample,input,tumor_type
+SYNTHETIC_SAMPLE,/path/to/pod5/,blood
+```
+
+For local Docker execution with accessible reference files, a suitable GPU and access to the blood classifier image:
+
+```bash
+nextflow run . -profile docker \
+    --input samplesheet.csv \
+    --outdir results \
+    --ref_cache /path/to/reference/cache \
+    --vep_cache /path/to/vep-cache \
+    --bed /path/to/padded-analysis.bed \
+    --padding 10000 \
+    --qc_targets_bed /path/to/exact-targets.bed \
+    --basecall_model 'dna_r10.4.1_e8.2_400bps_sup@v5.2.0' \
+    --m_bases '5mCG_5hmCG@v2'
+```
+
+This example assumes 10-kb padding in the analysis BED. Set `--padding` to match your BED, or `0` for an unpadded BED. The exact-target QC BED must contain the actual assay target intervals. Use `--classy_blood false` if selecting legacy classification instead of the private blood runtime.
+
+### Starting from a tagged uBAM
+
+```csv
+sample,input,tumor_type
+SYNTHETIC_SAMPLE,/path/to/reads.unaligned.bam,blood
+```
+
+Use the same local command with this samplesheet and add `--input_ubam`. Supply the `--basecall_model` that generated the reads; Dorado and its model downloads are skipped. No `--skip_basecalling` flag is needed. Each sample must have one already demultiplexed, trimmed `.bam`; this mode cannot be combined with `--demux` or `--skip_mapping`. The samplesheet `ubam` column remains reserved for a partial Dorado resume BAM, not this input route.
+
+The first 1,000 records, or all records in a smaller BAM, must be unmapped primary reads with sequence, qualities and `MM`/`ML` tags. The default quality filter also requires `qs`; realtime/time-series operation requires `st`. This sampling check does not validate every record. See [the uBAM contract](docs/ubam-input.md).
+
+### CHLA_CPM AWS Batch execution
+
+Use the separate stack in `terraform/aws` and prepare its queues, IAM access, reference/model caches and private classifier image as described in [AWS deployment](docs/aws.md). After provisioning and reviewing the stack outputs:
+
+```bash
+python3 scripts/check_release.py
+python3 scripts/aws_batch_env.py --terraform-dir terraform/aws > /tmp/oncoseq-aws.env
+source /tmp/oncoseq-aws.env
+NXF_VER=26.04.6 nextflow run . -profile aws,clinical \
+    -params-file assets/CHLA_CPM_hg38.params.json \
+    --input samplesheet.csv \
+    --run_id SYNTHETIC_DEMO
+```
+
+The exported environment supplies queue/role settings and S3 work/results prefixes; `--run_id` selects a run-specific location. The preset selects the CHLA_CPM hg38 FASTA, 10-kb-padded analysis BED, SUP v5.2.0 models and VEP 115 cache. The clinical profile enables the review report and selects the CHLA_CPM auxiliary cache. Override these paths for another deployment. [Reference setup](docs/CHLA_CPM-references.md) describes the required layout and manifests.
+
+BAM high/low tasks reserve 32/8-vCPU workers; low-tier requests above 48 GB move to the high queue. Multi-shard Dorado uses 8 CPUs, 30 GB and one GPU per shard. Use `-resume` with the same work location to reuse completed tasks; a shared partial Dorado resume BAM cannot be used across several shards. See [resource allocation](docs/resource-allocation.md) and [sharding](docs/pod5-sharding.md).
 
 ## Introduction
 
@@ -61,32 +144,35 @@ With `--input` samplesheet:
 > |--------|---------|
 > | hg38 | GRCh38 |
 > | hg19 | GRCh37 |
-> | hs1  | CHM13  |
+> | hs1 | CHM13 |
 
 This pipeline is optimized to use with hg38 reference genome. When using hg19 or hs1, some steps will be automatically skipped due to lack of support in the underlying tools.
 
-![nf-core-oncoseq summary of full workflow](assets/pipeline_v1.svg)
+The inherited diagram shows the parent workflow; the CHLA_CPM additions are described above and incorporated in the overview below.
+
+![Parent nf-core-oncoseq workflow](assets/pipeline_v1.svg)
 
 ---
 
 ## Pipeline overview
 
-1. **Basecalling**: [Dorado](https://github.com/nanoporetech/dorado)
-   *(Optional: skip with `--skip_basecalling` if FASTQ input is provided. Demultiplexing is done if kit and barcode are included in the samplesheet.)*
+1. **Basecalling**: [Dorado](https://github.com/nanoporetech/dorado) 2.2.0, with deterministic POD5 sharding and consolidated uBAM output
+   _(Optional: skip with `--skip_basecalling` if FASTQ input is provided. Demultiplexing is done if kit and barcode are included in the samplesheet.)_
 2. **Read QC**: [Seqkit](https://bioinf.shenwei.me/seqkit/)
 3. **Alignment**: [minimap2](https://lh3.github.io/minimap2/minimap2.html)
-   *(Optional: skip with `--skip_mapping` if genome-aligned and sorted BAM input is provided.)*
-4. **Tumor classification**: [Marlin](https://github.com/hovestadt/MARLIN), [CrossNN](https://gitlab.com/euskirchen-lab/crossNN), [Alma](https://github.com/f-marchi/ALMA-classifier), [MPACT](https://github.com/kylessmith/MethylVerse), [Nanomix](https://github.com/Jonbroad15/nanomix) and [Optic](https://github.com/jwanglab/optic)
-5. **Alignment QC**: [Cramino](https://github.com/wdecoster/cramino)
+   _(Accepts tagged uBAMs through `--input_ubam`; skip with `--skip_mapping` for coordinate-sorted aligned BAM input.)_
+4. **Tumour classification**: blood Classy with MARLIN, Lamprey, OPTiC and ALMA3.1, alongside the retained legacy Classy execution
+5. **Alignment and methylation QC**: Cramino plus extended cellular-DNA metrics, exact-target coverage and independent genome-wide modkit CpG output
 6. **CNV/cnLOH calling**: [QDNAseq](https://www.bioconductor.org/packages/QDNAseq), [Nasvar](https://github.com/jwanglab/nasvar), [Delly](https://github.com/dellytools/delly), [IchorCNA](https://github.com/broadinstitute/ichorCNA)
 7. **SNP calling**: [ClairS-TO](https://github.com/HKU-BAL/ClairS-TO), [Clair3](https://github.com/HKU-BAL/Clair3) and [Deepsomatic](https://github.com/google/deepsomatic)
 8. **Structural variants**: [Sniffles2](https://github.com/fritzsedlazeck/Sniffles), [Severus](https://github.com/KolmogorovLab/Severus) and [Stellerator](https://github.com/chusj-pigu/stellerator)
 9. **VCF annotation**: [Ensembl VEP](https://www.ensembl.org/info/docs/tools/vep/index.html)
 10. **Phasing**: [WhatsHap](https://whatshap.readthedocs.io/) (excluded in `--cfdna` and `--realtime` modes)
-11. **Pharmacogenomics**: [PharmCAT](https://pharmcat.clinpgx.org/using/)
-12. **Reporting**: [Quarto](https://quarto.org/) report summarizing coverage, variants, and methylation-based tumor classification
+11. **Pharmacogenomics**: [PharmCAT](https://pharmcat.clinpgx.org/using/), with separate PharmCAT and NASVAR summaries in the review report
+12. **Reporting**: the native [Quarto](https://quarto.org/) report plus optional offline molecular review with evidence, classification, pharmacogenomics, QC, provenance and references
 
 > [!WARNING]
+>
 > [QDNAseq](https://www.bioconductor.org/packages/QDNAseq), tumor classification and [IchorCNA](https://github.com/broadinstitute/ichorCNA) do not support the CHM13/hs1 reference genome and are automatically skipped when `--genome hs1` is used. [Nasvar](https://github.com/jwanglab/nasvar) does not support hg19.
 
 ---
@@ -110,24 +196,23 @@ To retrospectively run workflows on different timepoints, [Ontime](https://githu
 
 **Methylation classification** requires 5mC/5hmC-modified basecalling (`--m_bases`) or existing methylation tags in the input fastq/bam.
 
-**Which reads are used:**
+The default blood workflow runs MARLIN, Lamprey, OPTiC and optional ALMA3.1 and supplies both reports. ALMA3.1 uses the explicit native-approximation label and attribution. Model scores and accepted-call decisions remain native; unavailable results are shown as unavailable. Both Classy executions consume the same selected classification BAM.
 
-- **Realtime mode** (`--realtime`): all reads are used, with no downsampling.
-- **Non-realtime mode**: only reads from the first hour of sequencing are used. The exception is `--cfdna` mode with `filter = yes`, which uses length-filtered reads (≤700 bp) instead.
+In standard non-realtime cellular-DNA analysis, samples with on-target coverage of at least 10x are subsampled to the first sequencing hour for classification; lower-coverage samples retain their full BAM. Cellular time-series classification selects the one-hour subset. Realtime and cfDNA paths use their existing mode-specific BAM selection. The independent QC pileup uses the full mapping BAM, separate from classifier preprocessing. See [blood classification](docs/classy-blood.md) for model and input requirements.
 
-Each sample's `tumor_type` column value determines which classifier results are parsed in the report:
+With `--classy_blood false`, each sample's `tumor_type` selects legacy classifier results for the report. Legacy selections include:
 
-| `tumor_type` value | Classifiers shown |
-|--------------------|-------------------|
-| `blood`            | [Alma](https://github.com/f-marchi/ALMA-classifier) and [Marlin](https://github.com/hovestadt/MARLIN) |
-| `brain`            | [CrossNN Caper](https://gitlab.com/euskirchen-lab/crossNN) and [MPACT](https://github.com/kylessmith/MethylVerse) |
-| `solid`            | [CrossNN PanCancer](https://gitlab.com/euskirchen-lab/crossNN) |
-| `other`            | All classifiers |
+| `tumor_type` value | Classifiers shown                                                                                                                                      |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `blood`            | [Alma](https://github.com/f-marchi/ALMA-classifier) [Marlin](https://github.com/hovestadt/MARLIN) and Lamprey                                          |
+| `brain`            | [CrossNN Caper](https://gitlab.com/euskirchen-lab/crossNN) [MPACT](https://github.com/kylessmith/MethylVerse), Sturgeon Brainstem and Sturgeon General |
+| `solid`            | [CrossNN PanCancer](https://gitlab.com/euskirchen-lab/crossNN) and Tucan                                                                               |
+| `other`            | All classifiers                                                                                                                                        |
 
-As a complete pan-cancer classifier, [Optic](https://github.com/jwanglab/optic) is run for every tumor type. In `--cfdna` mode, every sample **additionally** receives a [Nanomix](https://github.com/Jonbroad15/nanomix) tissue-of-origin plot, regardless of `tumor_type`.
+The legacy pinned image lacks Optic model assets; the separate blood runtime supplies OPTiC. Legacy cfDNA outputs also include [Nanomix](https://github.com/Jonbroad15/nanomix) tissue-of-origin results. With blood report selection enabled, legacy outputs remain under `reports/classy_legacy/`.
 
 > [!NOTE]
-> Prediction outputs (Alma, CrossNN Caper, CrossNN PanCancer, Marlin, MPACT, Nanomix and Optic) are generated for **all** samples. The `tumor_type` column only controls which models' results are presented in the final report.
+> The legacy execution is retained for samples selected for classification. Its `tumor_type` column controls report selection, not which models execute. The default blood execution selects its own blood-focused model set.
 
 > [!WARNING]
 > These classifiers are run within a Rust integration called Classy, and use liftovers when `--genome` does not match the program probes. Results may differ slightly from the original programs.
@@ -136,47 +221,68 @@ As a complete pan-cancer classifier, [Optic](https://github.com/jwanglab/optic) 
 
 #### cf-DNA specific
 
-This mode is functional but experimental. It is designed for cf-DNA analysis, and requires a `purity` column in the samplesheet. The analysis differ in the following ways: 
+This mode is functional but experimental. It is designed for cf-DNA analysis, and requires a `purity` column in the samplesheet. The analyses differ in the following ways:
+
 - **Read length filtering**: filter out reads longer than `--max_length` (default 700 bp) to enrich for tumor cf-DNA fragments.
-- **CNV calling**: uses [IchorCNA] on top of the other CNV callers (QDNAseq, Delly and Nasvar).
-- **SNP calling**: only runs if coverage exceeds 10X.
+- **CNV calling**: uses IchorCNA on top of the other CNV callers (QDNAseq, Delly and Nasvar).
+- **SNP calling**: only runs for samples with coverage of at least 10x.
+
 ---
+
+## Reports and published outputs
+
+The native report remains available. The optional review report annotates exact small alleles with VEP 115, ClinVar, gnomAD and COSMIC, prioritises blood/lymphoid evidence and retains caller-native filters/support. Structural consensus requires compatible oriented junctions; ambiguous matches remain separate. Classification, Pharmacogenomics, QC, Provenance and References tabs integrate the new outputs. PharmCAT/NASVAR summaries preserve their separate sources and label incomplete or ambiguous results.
+
+Use `--report_review --review_references /path/to/review.references.json` to enable review outside `clinical`. The clinical profile enables it by default using `assets/CHLA_CPM_hg38.review.json`; use `--report_review false` to disable it. Review requires hg38/GRCh38 and VEP 115. See [reference preparation and report interpretation](docs/review-report.md) and [pharmacogenomics](docs/pharmacogenomics.md).
+
+Paths are relative to `--outdir` and appear only when the corresponding analysis runs:
+
+| Path                                                               | Contents                                                                                                              |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `reports/<sample>.html`                                            | Native report, including extended QC and selected blood/legacy classification.                                        |
+| `reports/<sample>.review.html`                                     | Portable offline molecular review.                                                                                    |
+| `reports/review/<sample>/`                                         | Review evidence exports and manifest.                                                                                 |
+| `reports/tumor_classifiers/`                                       | Native blood Classy JSON, plots, score tables and model metadata.                                                     |
+| `reports/classy_legacy/<sample>/`                                  | Retained legacy Classy results.                                                                                       |
+| `variants/pharmcat/`                                               | Native PharmCAT report outputs.                                                                                       |
+| `qc_extended/<sample>/`                                            | `metrics.json` and tabular read, coverage, target, methylation, classifier-CpG, adequacy and preprocessing summaries. |
+| `qc_extended/run_summary.tsv`, `qc_extended/run_preprocessing.tsv` | Run-level QC summaries.                                                                                               |
+| `methylation/<sample>.genomewide.cpg.bedmethyl.gz`                 | Full-BAM, combined-strand CpG pileup with separate 5mC/5hmC calls, when methylation QC succeeds.                      |
+| `alignments/`                                                      | Alignment outputs, plus the validation JSON for uBAM input.                                                           |
+| `ubams/<sample>.unaligned.bam`                                     | Consolidated all-read uBAM produced by basecalling when publication is enabled.                                       |
+
+Coverage breadth is reported at 1x, 5x, 10x, 20x, 30x, 50x, 100x, 150x and 200x. The genome-wide bedMethyl contains observed CpGs; unobserved reference CpGs contribute to aggregate denominators rather than synthetic output rows. Disabled or unavailable methylation produces no bedMethyl file. The extra BAM scans and pileup add compute and I/O cost; [QC definitions](docs/extended-qc.md) explain scope and missingness.
+
+Shard BAMs, diagnostic intermediates and FASTQ are not published by default. `--publish_fastq` and `--publish_intermediate_bams` opt into additional outputs; `--publish_ubam false` suppresses the final basecalling uBAM. Work storage still contains task inputs/intermediates for resume and needs its own retention policy. Existing variant, copy-number and phasing outputs remain available.
 
 ## Usage
 
 First, prepare a samplesheet with your input data that looks as follows:
 
-| sample | input | purity | filter | tumor_type |
-|--------|-------|--------|--------|------------|
-| sample1 | /path/to/input/ | *`--cfdna` only* | *`--cfdna` only* | Tumor type category (`blood`, `brain`, `solid`, or `other`). Controls which classifier results are present in the report. If not set, will default as `other`. |
+| sample           | input           | purity           | filter           | tumor_type                                                                                                                                       |
+| ---------------- | --------------- | ---------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| SYNTHETIC_SAMPLE | /path/to/input/ | _`--cfdna` only_ | _`--cfdna` only_ | Tumor type category (`blood`, `brain`, `solid`, or `other`). Selects legacy classifier results when `--classy_blood false`. Defaults to `other`. |
 
 Most input can be provided as command line parameters if they are common, but they can also be provided in the samplesheet if they differ between samples:
 
 **Samplesheet column descriptions:**
 
-| Column | Required | Type | CLI parameter | Description |
-|--------|----------|------|---------------|-------------|
-| `sample` | ✅ | `string` | | Sample identifier |
-| `project` | | `string` | | Project ID for multiplexed samples |
-| `input` | ✅ | `path` | | Path to pod5, fastq, or bam files. If bam files are provided, it's assumed that they are sorted by genomic coordinate. |
-| `kit` | | `string` | | Barcoding kit for demultiplexing (e.g. `SQK-NBD114-24`). Required alongside `project` and `barcode` when using `--demux`. |
-| `barcode` | | `string` | | Barcode ID for demultiplexing (e.g. `barcode01`). Required alongside `project` and `kit` when using `--demux`. |
-| `bed` | | `path` | `--bed` | BED file for adaptive sampling regions. Samplesheet takes priority over `--bed`. |
-| `padding` | | `integer` | `--padding` | Padding around BED regions (bp). Samplesheet takes priority over `--padding`. |
-| `low_fidelity` | | `path` | `--low_fidelity` | Text file listing low-fidelity genes to exclude from coverage. Samplesheet takes priority over `--low_fidelity`. |
-| `purity` | | `float` | | Tumor purity estimate (0–1) for cf-DNA analysis. Required when using `--cfdna`. |
-| `filter` | | `string` | | Whether to filter reads longer than `--max_length` for cf-DNA (`yes`/`no`). |
+| Column         | Required | Type      | CLI parameter    | Description                                                                                                               |
+| -------------- | -------- | --------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `sample`       | ✅       | `string`  |                  | Sample identifier                                                                                                         |
+| `project`      |          | `string`  |                  | Project ID for multiplexed samples                                                                                        |
+| `input`        | ✅       | `path`    |                  | Path to POD5, FASTQ, tagged unaligned BAM (`--input_ubam`) or coordinate-sorted aligned BAM (`--skip_mapping`).           |
+| `kit`          |          | `string`  |                  | Barcoding kit for demultiplexing (e.g. `SQK-NBD114-24`). Required alongside `project` and `barcode` when using `--demux`. |
+| `barcode`      |          | `string`  |                  | Barcode ID for demultiplexing (e.g. `barcode01`). Required alongside `project` and `kit` when using `--demux`.            |
+| `bed`          |          | `path`    | `--bed`          | BED file for adaptive sampling regions. Samplesheet takes priority over `--bed`.                                          |
+| `padding`      |          | `integer` | `--padding`      | Padding around BED regions (bp). Samplesheet takes priority over `--padding`.                                             |
+| `low_fidelity` |          | `path`    | `--low_fidelity` | Text file listing low-fidelity genes to exclude from coverage. Samplesheet takes priority over `--low_fidelity`.          |
+| `purity`       |          | `float`   |                  | Tumor purity estimate (0–1) for cf-DNA analysis. Required when using `--cfdna`.                                           |
+| `filter`       |          | `string`  |                  | Whether to filter reads longer than `--max_length` for cf-DNA (`yes`/`no`).                                               |
 
-If your input is already basecalled, use `--skip_basecalling` and provide the path to fastq files as input. If your input is already mapped with minimap2, use `--skip_mapping` and provide the path to bam files as input.
+Use `--skip_basecalling` for FASTQ, `--input_ubam` for tagged unaligned BAM, or `--skip_mapping` for coordinate-sorted aligned BAM, as described in the input-selection table above.
 
-To run in real time while data is still sequencing, use `--realtime [INT]` where you must provide the sequencing time as an integer (hours).
-
-| Process | 1h to 6h | 6h to 71h | 72h |
-|-----------|----------|------|---------|
-| CNV calling (Delly, QDNAseq, Nasvar) | ✅ | ✅ | ✅ |
-| SV calling (Sniffles2, Severus, Stellerator) | ✅ | ✅ | ✅ |
-| Tumor classification (Classy) | ✅ | | |
-| SNP calling (Clair3, Deepsomatic) | | ✅ | ✅ |
+To analyse an available sequencing snapshot in realtime mode, use `--realtime HOURS` with an integer duration. CNV and structural analysis run at each duration, subject to reference/tool support. Small-variant calling starts at 6 hours. Classification runs when suitable methylation tags and a supported reference are available; it is not restricted to the first six hours. Phasing is disabled in realtime mode. For retrospective snapshots, use `--time_series` instead.
 
 > [!WARNING]
 > Please provide pipeline parameters via the CLI or Nextflow `-params-file` option (see [documentation](https://nf-co.re/docs/running/run-pipelines)). Custom config files including those provided by the `-c` Nextflow option can be used to provide any configuration _**except for parameters**_; see [docs](https://nf-co.re/docs/running/configuration/configuration-options).
@@ -187,117 +293,123 @@ To run in real time while data is still sequencing, use `--realtime [INT]` where
 
 ### General Parameters
 
-| Parameter | Required | Type | Default | Description |
-|-----------|----------|------|---------|-------------|
-| `--input` | ✅ | `path` | | Path to input samplesheet. |
-| `--outdir` | ✅ | `path` | | Directory where outputs will be published. |
-| `--genome` | | `string` | `hg38` | Reference genome ID (`hg38`/`GRCh38`, `hg19`/`GRCh37`, `hs1`/`CHM13`/`t2t`). |
-| `--ref_cache` | | `path` | | Path to a reference FASTA file or directory. Accepts `.fa`, `.fasta`, `.fa.gz`, `.fasta.gz`. If no `.fai` index is found, it will be generated automatically. If no FASTA is found for the resolved genome, it will be downloaded from UCSC FTP. A matching VEP cache in its `vep/` or `vep_cache/` subdirectory is used when available. |
-| `--vep_cache` | | `path` | | Optional parameter to specify path to vep cache, required if not detected in `--ref_cache`, otherwise the cache for the selected VEP version and reference assembly is downloaded automatically on the Nextflow launch host, which must have internet access. |
-| `--basecall_model` | ✅ | `string` | | Dorado basecalling model (e.g. `sup`, `hac`, `fast`). Supports version pinning with `@v`. |
-| `--m_bases` | | `string` | | Basecalling modification model (e.g. `5mCG_5hmCG`, `5mC`). **Required to enable tumor classification when basecalling inside workflow.** |
-| `--skip_basecalling` | | `boolean` | `false` | Skip basecalling; input is FASTQ files. |
-| `--skip_mapping` | | `boolean` | `false` | Skip basecalling and mapping; input is genome aligned BAM files. |
-| `--demux` | | `boolean` | `false` | Enable demultiplexing (requires `kit`, `barcode` and `project` column in samplesheet). |
-| `--bed` | ✅* | `path` | v2.0.1-pre-merge-panel-20kb-pad.bed | panel file used for adaptive sampling in BED format with coordinates matching the selected or provided reference genome, including any flanking/padding (provided through `--padding` option). Default is BED file with 657 regions of interest, including regions for known germline and somatic variants in cancer. |
+| Parameter            | Required | Type      | Default                             | Description                                                                                                                                                                                                                                                                                                                              |
+| -------------------- | -------- | --------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--input`            | ✅       | `path`    |                                     | Path to input samplesheet.                                                                                                                                                                                                                                                                                                               |
+| `--outdir`           | ✅       | `path`    |                                     | Directory where outputs will be published.                                                                                                                                                                                                                                                                                               |
+| `--genome`           |          | `string`  | `hg38`                              | Reference genome ID (`hg38`/`GRCh38`, `hg19`/`GRCh37`, `hs1`/`CHM13`/`t2t`).                                                                                                                                                                                                                                                             |
+| `--ref_cache`        |          | `path`    |                                     | Path to a reference FASTA file or directory. Accepts `.fa`, `.fasta`, `.fa.gz`, `.fasta.gz`. If no `.fai` index is found, it will be generated automatically. If no FASTA is found for the resolved genome, it will be downloaded from UCSC FTP. A matching VEP cache in its `vep/` or `vep_cache/` subdirectory is used when available. |
+| `--vep_cache`        |          | `path`    |                                     | Optional parameter to specify path to vep cache, required if not detected in `--ref_cache`, otherwise the cache for the selected VEP version and reference assembly is downloaded automatically on the Nextflow launch host, which must have internet access.                                                                            |
+| `--basecall_model`   | ✅       | `string`  |                                     | Dorado basecalling model (e.g. `sup`, `hac`, `fast`). Supports version pinning with `@v`.                                                                                                                                                                                                                                                |
+| `--m_bases`          |          | `string`  |                                     | Basecalling modification model (e.g. `5mCG_5hmCG`, `5mC`). **Required to enable tumor classification when basecalling inside workflow.**                                                                                                                                                                                                 |
+| `--skip_basecalling` |          | `boolean` | `false`                             | Skip basecalling; input is FASTQ files.                                                                                                                                                                                                                                                                                                  |
+| `--skip_mapping`     |          | `boolean` | `false`                             | Skip basecalling and mapping; input is genome aligned BAM files.                                                                                                                                                                                                                                                                         |
+| `--demux`            |          | `boolean` | `false`                             | Enable demultiplexing (requires `kit`, `barcode` and `project` column in samplesheet).                                                                                                                                                                                                                                                   |
+| `--bed`              | ✅\*     | `path`    | v2.0.1-pre-merge-panel-20kb-pad.bed | panel file used for adaptive sampling in BED format with coordinates matching the selected or provided reference genome, including any flanking/padding (provided through `--padding` option). Default is BED file with 657 regions of interest, including regions for known germline and somatic variants in cancer.                    |
 
 ---
 
 ### Pipeline Modes
 
-| Parameter | Required | Type | Default | Description |
-|-----------|----------|------|---------|-------------|
-| `--cfdna` | | `boolean` | `false` | cf-DNA sequencing mode. |
-| `--realtime` | | `integer` | | Real-time mode duration in hours. |
+| Parameter    | Required | Type      | Default | Description                       |
+| ------------ | -------- | --------- | ------- | --------------------------------- |
+| `--cfdna`    |          | `boolean` | `false` | cf-DNA sequencing mode.           |
+| `--realtime` |          | `integer` |         | Real-time mode duration in hours. |
 
 ---
 
 ### Adaptive Sampling Parameters
 
-| Parameter | Required | Type | Default | Description |
-|-----------|----------|------|---------|-------------|
-| `--padding` | | `integer` | `20000` | Padding (bp) around target regions used for adaptive sampling sequencing. |
-| `--low_fidelity` | | `path` | assets/panel_low_fidelity.txt | Text file listing low-fidelity genes to exclude from coverage. |
+| Parameter        | Required | Type      | Default                       | Description                                                               |
+| ---------------- | -------- | --------- | ----------------------------- | ------------------------------------------------------------------------- |
+| `--padding`      |          | `integer` | `20000`                       | Padding (bp) around target regions used for adaptive sampling sequencing. |
+| `--low_fidelity` |          | `path`    | assets/panel_low_fidelity.txt | Text file listing low-fidelity genes to exclude from coverage.            |
 
 ---
 
 ### Basecalling and Mapping Options
 
-| Parameter | Required | Type | Default | Description |
-|-----------|----------|------|---------|-------------|
-| `--device` | | `string` | | GPU device(s) for Dorado (e.g. `cuda:0,1`). Auto-detected if not specified. |
-| `--batch` | | `string` | | Batch size for basecalling. Auto-tuned if not specified. |
-| `--mapping_small` | | `boolean` | `true` | Use reduced resources for mapping (recommended for adaptive/cfDNA). |
+| Parameter         | Required | Type      | Default | Description                                                                 |
+| ----------------- | -------- | --------- | ------- | --------------------------------------------------------------------------- |
+| `--device`        |          | `string`  |         | GPU device(s) for Dorado (e.g. `cuda:0,1`). Auto-detected if not specified. |
+| `--batch`         |          | `string`  |         | Batch size for basecalling. Auto-tuned if not specified.                    |
+| `--mapping_small` |          | `boolean` | `true`  | Use reduced resources for mapping (recommended for adaptive/cfDNA).         |
 
 ---
 
 ### Variant Calling Options
 
-| Parameter | Required | Type | Default | Description |
-|-----------|----------|------|---------|-------------|
-| `--clairsto_model` | | `string` | `ont_r10_dorado_sup_5khz_ssrs` | ClairS-TO model for somatic SNV/indel calling. |
-| `--qdnaseq_binsize` | | `integer` | `500` | Bin size (kb) for QDNAseq CNV calling. |
-| `--delly_bin_size` | | `integer` | `50000` | Bin size (bp) for Delly CNV calling. |
-| `--sv_targets` | | `path` | assets/sv-list.csv | CSV file for additional SV visualization of regions often involved in intragenic deletions: columns `GENE`, `pos` (Figeno output). |
-| `--fusion_targets` | | `path` | assets/fusion-list.txt | Text file containing fusion partners to call with stellerator (gene symbols). First column is the first partner, second column is the second partner. Default is a list of known fusions involved in solid and hematological tumors. |
-| `--sv_exclude` | | `path` | assets/sv_exclude.txt | Text file listing genes to exclude from SV analysis. The default includes structural variants that come up for the majority of samples and are not clinically known to be relevant. |
-| `--snp_exclude` | | `path` | assets/snp_exclude.txt | Text file listing genes to exclude from SNP analysis. The default includes variants that are not clinically relevant. |
-| `--pharmcat_genes` | | `path` | assets/pharmcat_genes.txt | Text file listing genes to include in Pharmcat analysis. Default is a list of clinically relevant pharmacogenes in oncology. |
+| Parameter           | Required | Type      | Default                        | Description                                                                                                                                                                                                                          |
+| ------------------- | -------- | --------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--clairsto_model`  |          | `string`  | `ont_r10_dorado_sup_5khz_ssrs` | ClairS-TO model for somatic SNV/indel calling.                                                                                                                                                                                       |
+| `--qdnaseq_binsize` |          | `integer` | `500`                          | Bin size (kb) for QDNAseq CNV calling.                                                                                                                                                                                               |
+| `--delly_bin_size`  |          | `integer` | `50000`                        | Bin size (bp) for Delly CNV calling.                                                                                                                                                                                                 |
+| `--sv_targets`      |          | `path`    | assets/sv-list.csv             | CSV file for additional SV visualization of regions often involved in intragenic deletions: columns `GENE`, `pos` (Figeno output).                                                                                                   |
+| `--fusion_targets`  |          | `path`    | assets/fusion-list.txt         | Text file containing fusion partners to call with stellerator (gene symbols). First column is the first partner, second column is the second partner. Default is a list of known fusions involved in solid and hematological tumors. |
+| `--sv_exclude`      |          | `path`    | assets/sv_exclude.txt          | Text file listing genes to exclude from SV analysis. The default includes structural variants that come up for the majority of samples and are not clinically known to be relevant.                                                  |
+| `--snp_exclude`     |          | `path`    | assets/snp_exclude.txt         | Text file listing genes to exclude from SNP analysis. The default includes variants that are not clinically relevant.                                                                                                                |
+| `--pharmcat_genes`  |          | `path`    | unset                          | Text file listing genes to include in Pharmcat analysis. Optional gene restriction; no gene list is supplied by default. The bundled `assets/pharmcat_genes.txt` is available for explicit selection.                                |
 
 ---
 
 ### VEP Annotation Options
 
-| Parameter | Required | Type | Default | Description |
-|-----------|----------|------|---------|-------------|
-| `--vep_version` | | `integer` | `115` | Ensembl VEP version matching your cache. |
-| `--filtervep_expression` | | `string` | IMPACT != LOW and IMPACT != MODIFIER and (gnomADe_AF <= 0.01 or not gnomADe_AF) and not CLIN_SIG matches benign and MANE | FilterVEP expression for SNV filtering (impacts, frequencies, etc.). |
+| Parameter                | Required | Type      | Default                                                                                                                                                     | Description                                                          |
+| ------------------------ | -------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `--vep_version`          |          | `integer` | `115`                                                                                                                                                       | Ensembl VEP version matching your cache.                             |
+| `--filtervep_expression` |          | `string`  | ((IMPACT != LOW and IMPACT != MODIFIER) or CLIN_SIG matches pathogenic) and (gnomADe_AF <= 0.01 or not gnomADe_AF) and not CLIN_SIG matches benign and MANE | FilterVEP expression for SNV filtering (impacts, frequencies, etc.). |
 
 ---
 
 ### cf-DNA Mode Parameters
 
-| Parameter | Required | Type | Default | Description |
-|-----------|----------|------|---------|-------------|
-| `--max_length` | | `integer` | `700` | Maximum read length (bp) for cf-DNA filtering (removes longer reads). |
-| `--ichor_bin_size` | | `integer` | `500000` | Bin size (bp) for IchorCNA CNV calling. |
-| `--min_mapq_ichor` | | `integer` | `20` | Minimum MAPQ threshold for IchorCNA. |
-| `--chr_wig` | | `string` | chr1,chr2,...,chrX,chrY | Comma-separated chromosome list used by `readCounter` to build the IchorCNA wig file. |
-| `--custom_ploidy` | | `string` | `c(2,3)` | Candidate tumour ploidy values passed to IchorCNA (R vector syntax). |
-| `--custom_maxCN` | | `integer` | `5` | Maximum copy number for IchorCNA to consider. |
-| `--genome_style` | | `string` | `UCSC` | Chromosome naming style IchorCNA uses internally (`UCSC` or `Ensembl`). |
-| `--estimate_sc_prevalence` | | `boolean` | `false` | Estimate subclonal prevalence within IchorCNA (slower when enabled). |
+| Parameter                  | Required | Type      | Default                 | Description                                                                           |
+| -------------------------- | -------- | --------- | ----------------------- | ------------------------------------------------------------------------------------- |
+| `--max_length`             |          | `integer` | `700`                   | Maximum read length (bp) for cf-DNA filtering (removes longer reads).                 |
+| `--ichor_bin_size`         |          | `integer` | `500000`                | Bin size (bp) for IchorCNA CNV calling.                                               |
+| `--min_mapq_ichor`         |          | `integer` | `20`                    | Minimum MAPQ threshold for IchorCNA.                                                  |
+| `--chr_wig`                |          | `string`  | chr1,chr2,...,chrX,chrY | Comma-separated chromosome list used by `readCounter` to build the IchorCNA wig file. |
+| `--custom_ploidy`          |          | `string`  | `c(2,3)`                | Candidate tumour ploidy values passed to IchorCNA (R vector syntax).                  |
+| `--custom_maxCN`           |          | `integer` | `5`                     | Maximum copy number for IchorCNA to consider.                                         |
+| `--genome_style`           |          | `string`  | `UCSC`                  | Chromosome naming style IchorCNA uses internally (`UCSC` or `Ensembl`).               |
+| `--estimate_sc_prevalence` |          | `boolean` | `false`                 | Estimate subclonal prevalence within IchorCNA (slower when enabled).                  |
 
 ---
 
 ### Time Series Analysis Parameters
 
-| Parameter | Required | Type | Default | Description |
-|-----------|----------|------|---------|-------------|
-| `--time_series` | | `boolean` | `false` | Enable time series analysis *only for adaptive mode* (downsamples via Ontime). |
-| `--time_points` | | `string` | `1,3,6,12,18,24,48,60,72` | Comma-separated downsampling timepoints (hours). |
-| `--include_full` | | `boolean` | `true` | Include full-depth analysis alongside downsampled timepoints. |
+| Parameter        | Required | Type      | Default                   | Description                                                                    |
+| ---------------- | -------- | --------- | ------------------------- | ------------------------------------------------------------------------------ |
+| `--time_series`  |          | `boolean` | `false`                   | Enable time series analysis _only for adaptive mode_ (downsamples via Ontime). |
+| `--time_points`  |          | `string`  | `1,3,6,12,18,24,48,60,72` | Comma-separated downsampling timepoints (hours).                               |
+| `--include_full` |          | `boolean` | `true`                    | Include full-depth analysis alongside downsampled timepoints.                  |
 
 ---
 
 ### Resource Parameters
 
-| Parameter | Required | Type | Default | Description |
-|-----------|----------|------|---------|-------------|
-| `--ubam` | | `path` | `NOFILE` | Path to incomplete uBAM for basecalling resume. |
-| `--max_memory` | | `string` | `16G` | Maximum memory any single process can consume. |
-| `--max_cpus` | | `integer` | `4` | Maximum CPU cores any single process can use. |
-| `--max_time` | | `string` | `4h` | Maximum execution time for any single process. |
-| `--huge` | | `boolean` | `false` | Scale resource allocations for very large datasets. |
-| `--wgs` | | `boolean` | `false` | Scale basecalling resources when running on a non-adaptive lrWGS. |
+| Parameter      | Required | Type      | Default                       | Description                                                       |
+| -------------- | -------- | --------- | ----------------------------- | ----------------------------------------------------------------- |
+| `--ubam`       |          | `path`    | `NOFILE`                      | Path to incomplete uBAM for basecalling resume.                   |
+| `--max_memory` |          | `string`  | `400 GB`; `224 GB` with `aws` | Maximum memory any single process can consume.                    |
+| `--max_cpus`   |          | `integer` | `100`; `32` with `aws`        | Maximum CPU cores any single process can use.                     |
+| `--max_time`   |          | `string`  | `24h`                         | Maximum execution time for any single process.                    |
+| `--huge`       |          | `boolean` | `false`                       | Scale resource allocations for very large datasets.               |
+| `--wgs`        |          | `boolean` | `false`                       | Scale basecalling resources when running on a non-adaptive lrWGS. |
 
 ---
 
+## Reproducibility and validation status
+
+The `clinical` profile requires Nextflow 26.04.6, pre-staged reference/model caches and Linux amd64 container pins from `images.lock.json`. AWS execution pins `nf-amazon@3.9.2`; the pipeline pins `nf-schema@2.7.2`. Clinical basecalling requires full versioned model names. The CHLA_CPM preset selects SUP v5.2.0 and VEP 115; the Dorado image is pinned to 2.2.0. Reference presence/version checks and the development review mapping do not establish complete reference content identity.
+
+Synthetic regression checks and runtime startup checks pass, but full biological concordance, production modified-BAM classification, GPU/model compatibility and deployed Batch execution remain acceptance work. The containerised review acceptance has an unresolved output-generation gap; local review tests pass. ALMA3.1 numerical parity is unestablished. See the [validation boundary](docs/upstream-differences.md#validation-boundary) and [Dorado/model compatibility](docs/dorado-sup520.md).
+
+The release tree retains runtime code/assets, deployment support, operator guides, provenance, licences and inherited agent/Claude specifications. Repository-owned tests, fixtures, `test*` profiles and generated previews are excluded; development assets remain recoverable from commit `903c34c`. `python3 scripts/check_release.py` checks container assignments and submodule revisions. Keep clinical inputs, outputs and credentials in private runtime storage.
+
 ## Credits
 
-nf-core/oncoseq was originally written by CHUSJ-MPGI.
-
-<!-- We thank the following people for their extensive assistance in the development of this pipeline: -->
+nf-core/oncoseq was originally written by CHUSJ-MPGI. This fork adds the CHLA_CPM execution, QC and reporting adaptations described above. Selected review and infrastructure components derive from FrankONTstein, with source revisions and licences retained.
 
 ## Contributions and Support
 

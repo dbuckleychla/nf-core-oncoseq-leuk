@@ -26,6 +26,7 @@ This mode is designed for targeted sequencing experiments using ONT's adaptive s
 - **Coverage Separation**: Separates on-target and off-target reads for quality assessment
 
 **Key Parameters:**
+
 - `--bed`: BED file defining regions of interest for adaptive sampling
 - `--adaptive_samplesheet`: Optional samplesheet specifying BED files per sample
 - `--time_series`: Enable time-series analysis for tracking sequencing progress
@@ -120,7 +121,7 @@ TREATMENT_REP3,AEG588A6_S6_L004_R1_001.fastq.gz,
 | `fastq_1` | Full path to FastQ file for Illumina short reads 1. File has to be gzipped and have the extension ".fastq.gz" or ".fq.gz".                                                             |
 | `fastq_2` | Full path to FastQ file for Illumina short reads 2. File has to be gzipped and have the extension ".fastq.gz" or ".fq.gz".                                                             |
 
-An [example samplesheet](../assets/samplesheet.csv) has been provided with the pipeline.
+Use the samplesheet examples above and substitute paths to your private inputs.
 
 ## Running the pipeline
 
@@ -232,25 +233,11 @@ results/
 ├── cnv/                # Copy number variation analysis
 ├── coverage/           # Coverage analysis and statistics
 ├── time_series/        # Time-series analysis results (adaptive mode)
-├── reports/            # MultiQC and other analysis reports
+├── reports/            # Quarto and optional molecular review reports
 └── pipeline_info/      # Pipeline execution information
 ```
 
-## Test Profiles
-
-The pipeline includes several test profiles for validation:
-
-- `test`: Minimal test with small dataset
-- `test_fastq`: Test with pre-basecalled FASTQ input
-- `test_full`: Comprehensive test with realistic data
-- `test_full_ts`: Full test with time-series analysis
-- `test_drac`: Test configuration for DRAC cluster
-
-Example test run:
-
-```bash
-nextflow run nf-core/oncoseq -profile test,docker --outdir test_results
-```
+## Reusable parameters
 
 If you wish to repeatedly use the same parameters for multiple runs, rather than specifying each flag in the command, you can specify these in a params file.
 
@@ -268,15 +255,15 @@ nextflow run nf-core/oncoseq -profile docker -params-file params.yaml
 with:
 
 ```yaml title="params.yaml"
-input: './samplesheet.csv'
-outdir: './results/'
+input: "./samplesheet.csv"
+outdir: "./results/"
 adaptive: true
-bed: './target_regions.bed'
+bed: "./target_regions.bed"
 time_series: true
-time_points: '1,2,4,8,12,24'
-clairsto_model: 'ont_r10_dorado_sup_5khz_ssrs'
-basecall_model: 'sup'
-max_memory: '32.GB'
+time_points: "1,2,4,8,12,24"
+clairsto_model: "ont_r10_dorado_sup_5khz_ssrs"
+basecall_model: "sup"
+max_memory: "32.GB"
 max_cpus: 8
 ```
 
@@ -287,18 +274,21 @@ max_cpus: 8
 The pipeline provides comprehensive variant analysis capabilities:
 
 **Small Variant Calling:**
+
 - **ClairS-TO**: Somatic variant calling optimized for tumor samples
 - **Clair3**: Germline variant calling for constitutional variants
 - **Quality Filtering**: Configurable quality thresholds and filters
 - **Clinical Annotation**: Integration with ClinVar and other databases
 
 **Structural Variant Detection:**
+
 - **Sniffles2**: Long-read optimized SV calling
 - **Large Deletions, Insertions**: Detection of major genomic rearrangements
 - **Copy Number Variations**: Both targeted and genome-wide CNV analysis
 - **Breakpoint Resolution**: Single-nucleotide resolution for many SVs
 
 **Variant Phasing:**
+
 - **WhatsHap**: Statistical phasing of heterozygous variants
 - **Haplotype-resolved Analysis**: Separates maternal and paternal variants
 - **Long-range Phasing**: Leverages long-read advantages for extended phasing
@@ -306,12 +296,14 @@ The pipeline provides comprehensive variant analysis capabilities:
 ### Coverage and Quality Analysis
 
 **Adaptive Sampling Specific:**
+
 - **On/Off-target Analysis**: Quantifies enrichment efficiency
 - **Time-series Tracking**: Monitors coverage accumulation over time
 - **Region-specific Metrics**: Per-gene and per-exon coverage statistics
 - **Adaptive Efficiency**: Measures real-time selection performance
 
 **General Coverage Metrics:**
+
 - **Depth Distribution**: Coverage histograms and statistics
 - **Uniformity Assessment**: Coefficient of variation across regions
 - **Quality Metrics**: Read quality, mapping quality, and alignment statistics
@@ -319,12 +311,14 @@ The pipeline provides comprehensive variant analysis capabilities:
 ### Specialized Analysis Modes
 
 **Cell-free DNA Analysis:**
+
 - **Low-input Optimization**: Adapted algorithms for cfDNA characteristics
 - **Fragment Analysis**: Size distribution and fragmentation patterns
 - **CNV Detection**: Optimized for detecting circulating tumor DNA
 - **Quality Control**: cfDNA-specific QC metrics and thresholds
 
 **Time-series Analysis:**
+
 - **Progressive Coverage**: Tracks sequencing progress over defined time points
 - **Adaptive Efficiency**: Measures on-target enrichment over time
 - **Stopping Criteria**: Supports analysis of optimal sequencing duration
@@ -351,7 +345,7 @@ This version number will be logged in reports when you run the pipeline, so that
 To further assist in reproducibility, you can use share and reuse [parameter files](#running-the-pipeline) to repeat pipeline runs with the same settings without having to write out a command with every single parameter.
 
 > [!TIP]
-> If you wish to share such profile (such as upload as supplementary material for academic publications), make sure to NOT include cluster specific paths to files, nor institutional specific profiles.
+> If you wish to share such profile (such as upload as supplementary material for academic publications), make sure to NOT include cluster specific paths to files, nor site-specific profiles.
 
 ## Core Nextflow arguments
 
@@ -367,9 +361,9 @@ Several generic profiles are bundled with the pipeline which instruct the pipeli
 > [!IMPORTANT]
 > We highly recommend the use of Docker or Singularity containers for full pipeline reproducibility, however when this is not possible, Conda is also supported.
 
-The pipeline also dynamically loads configurations from [https://github.com/nf-core/configs](https://github.com/nf-core/configs) when it runs, making multiple config profiles for various institutional clusters available at run time. For more information and to check if your system is supported, please see the [nf-core/configs documentation](https://github.com/nf-core/configs#documentation).
+The pipeline also dynamically loads configurations from [https://github.com/nf-core/configs](https://github.com/nf-core/configs) when it runs, making multiple config profiles for various sites and clusters available at run time. For more information and to check if your system is supported, please see the [nf-core/configs documentation](https://github.com/nf-core/configs#documentation).
 
-Note that multiple profiles can be loaded, for example: `-profile test,docker` - the order of arguments is important!
+Note that multiple profiles can be loaded, for example: `-profile aws,clinical` - the order of arguments is important!
 They are loaded in sequence, so later profiles can overwrite earlier profiles.
 
 If `-profile` is not specified, the pipeline will run locally and expect all software to be installed and available on the `PATH`. This is _not_ recommended, since it can lead to different results on different machines dependent on the computer environment.
@@ -449,3 +443,7 @@ We recommend adding the following line to your environment to limit this (typica
 ```bash
 NXF_OPTS='-Xms1g -Xmx4g'
 ```
+
+### Unaligned BAM input
+
+Use `--input_ubam` with a sample-separated `.bam` in the samplesheet input column. The first 1,000 reads are checked for required tags before streamed alignment. See [uBAM input](ubam-input.md) for required tags, quality filtering and an invocation example.

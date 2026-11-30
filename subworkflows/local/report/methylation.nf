@@ -92,10 +92,10 @@ workflow CLASSIFIER_REPORT {
         .groupTuple()
         .map { meta, tables, types ->
             // sort tables and labels together so tabs have a stable order
-            def pairs  = [tables, types].transpose().sort { it[1] }
-            def tables_sorted = pairs.collect { it[0] }
-            def tab           = pairs.collect { it[1] }
-            def captions      = tab.collect { captionFor(it, cutoffMap) }
+            def pairs  = [tables, types].transpose().sort { pair -> pair[1] }
+            def tables_sorted = pairs.collect { pair -> pair[0] }
+            def tab           = pairs.collect { pair -> pair[1] }
+            def captions      = tab.collect { label -> captionFor(label, cutoffMap) }
 
             tuple(meta, "Methylation", "methylation-calls-${meta.id}",
                 tables_sorted, tab, captions, "")

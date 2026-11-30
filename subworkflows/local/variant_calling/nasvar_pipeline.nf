@@ -4,7 +4,6 @@
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 include { NASVAR_PIPELINE   } from '../../../modules/local/nasvar/main.nf'
-include { modifyMetaId      } from '../../../subworkflows/local/utils_nfcore_oncoseq_pipeline/main.nf'
 
 
 /*
@@ -39,6 +38,8 @@ workflow NASVAR {
 
     emit:
     json                   = NASVAR_PIPELINE.out.json
+    coverage               = NASVAR_PIPELINE.out.coverage_tsv
+    maf                    = NASVAR_PIPELINE.out.maf
     baf_plot               = NASVAR_PIPELINE.out.karyotype_baf_svg
     versions               = ch_versions
 

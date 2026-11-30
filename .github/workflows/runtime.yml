@@ -1,0 +1,38 @@
+name: Runtime integrity
+
+on:
+  push:
+    branches: [main, institutional-batch]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  runtime:
+    runs-on: ubuntu-latest
+    env:
+      NXF_OFFLINE: "true"
+      NXF_ANSI_LOG: "false"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+        with:
+          submodules: recursive
+      - uses: nf-core/setup-nextflow@v2
+        with:
+          version: "26.04.6"
+      - name: Install the pinned schema plugin for offline startup
+        env:
+          NXF_OFFLINE: "false"
+        run: nextflow plugin install nf-schema@2.7.2
+      - name: Check container pins and submodule revisions
+        run: python3 scripts/check_release.py
+      - name: Check public content
+        run: python3 scripts/check_public_content.py --staged
+      - name: Compile the pipeline and print its version
+        run: >-
+          nextflow run . -profile docker --version
+          --qc_targets_bed assets/v2.0.1-pre-merge-panel-20kb-pad.bed
+          --input assets/NOFILE --basecall_model sup --outdir /tmp/oncoseq-startup
