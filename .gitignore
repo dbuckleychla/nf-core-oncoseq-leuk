@@ -59,3 +59,14 @@ references
 # Beads / Dolt files (added by bd init)
 .beads/proxieddb/
 *.gate.lock*
+
+# Development suites and generated previews are kept outside the release tree.
+/tests/
+/test_data/
+/nf-test.config
+**/tests/
+/conf/profiles/test*.config
+/docs/report-preview/
+/docs/benchmarks/
+.pytest_cache/
+.nf-test-*.nf

@@ -1,13 +1,13 @@
 # POD5 basecalling shards
 
-`basecall_shards` divides each sample's existing POD5 files into deterministic file groups. The `clinical` profile defaults to 16 groups; other profiles default to 1. The command-line value overrides either default:
+`basecall_shards` divides each sample's existing POD5 files into deterministic file groups. The `clinical` profile defaults to 32 groups; other profiles default to 1. The command-line value overrides either default:
 
 ```bash
 nextflow run . -profile aws,clinical \
   -params-file assets/institutional_hg38.params.json \
   --input samplesheet.csv \
   --reference_aux_cache s3://YOUR_BUCKET/release/aux/ \
-  --basecall_shards 16 \
+  --basecall_shards 32 \
   --run_id validation-001
 ```
 

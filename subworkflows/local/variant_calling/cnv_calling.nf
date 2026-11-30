@@ -9,7 +9,6 @@ include { BCFTOOLS_QUERY as BCFTOOLS_QUERY_CNV } from '../../../modules/nf-core/
 include { BCFTOOLS_INDEX                       } from '../../../modules/nf-core/bcftools/index/main'
 // functions
 include { softwareVersionsToYAML       } from '../../../subworkflows/nf-core/utils_nfcore_pipeline'
-include { modifyMetaId                 } from '../../../subworkflows/local/utils_nfcore_oncoseq_pipeline'
 
 
 /*

@@ -34,44 +34,28 @@ the sensitive value.
 `workflows/`, reusable orchestration is in `subworkflows/`, and tool wrappers
 are split between `modules/local/` and `modules/nf-core/`. Configuration is
 under `conf/`, including resource presets and execution profiles such as
-`conf/profiles/test.config`. Static inputs and templates live in `assets/`,
-helper scripts in `bin/`, and sample data in `test_data/`.
+`conf/profiles/clinical.config`. Static inputs and templates live in `assets/`,
+helper scripts in `bin/`. Development sample data is kept outside the release tree.
 
-Tests mirror the code layout. Use `tests/modules/.../*.nf.test`,
-`tests/subworkflows/.../*.nf.test`, and `workflows/tests/*.nf.test` when adding
-or updating coverage.
+Development tests and fixtures are excluded from the tracked release tree. The
+suite is recoverable from commit `903c34c`; local copies in ignored paths may be
+used for validation. Do not reintroduce generated test artifacts into releases.
 
 ## Build, Test, and Development Commands
 
-Run a minimal local pipeline test with:
+Check retained container pins and submodule revisions with
+`python3 scripts/check_release.py`. Compile the main entrypoint without launching
+analysis using:
 
 ```bash
-nextflow run . -profile test,docker --outdir test_results
+NXF_OFFLINE=true nextflow run . -profile docker --version \
+    --qc_targets_bed assets/v2.0.1-pre-merge-panel-20kb-pad.bed \
+    --input assets/NOFILE --basecall_model sup --outdir /tmp/oncoseq-startup
 ```
 
-Run the remote-assets profile with:
-
-```bash
-nextflow run . -profile test_remotes,apptainer --outdir test_results
-```
-
-Run nf-test suites with:
-
-```bash
-nf-test test --profile debug,test,docker --verbose
-```
-
-Lint the pipeline with:
-
-```bash
-nf-core pipelines lint .
-```
-
-Inspect merged configuration without launching tasks:
-
-```bash
-NXF_OFFLINE=true nextflow config -profile test_remotes
-```
+Use Nextflow 26.04.6 and preinstall `nf-schema@2.7.2` for offline startup.
+Exercise changed behavior with synthetic inputs in an isolated or ignored local
+suite, and record commands, outcomes and limitations in the PR.
 
 ## Coding Style & Naming Conventions
 
@@ -85,10 +69,10 @@ When adding parameters, update `conf/params.config`,
 
 ## Testing Guidelines
 
-This repository uses `nf-test`. Add or update tests for workflow behavior,
-module interfaces, and regression fixes. Prefer the smallest realistic fixture
-from `test_data/`. Before opening a PR, run the affected `nf-test` suite and at
-least one `nextflow run` profile that exercises the changed path.
+Use the archived nf-test/Python suites or private acceptance inputs to validate
+behavior. Run affected synthetic checks and a Nextflow entrypoint that exercises
+the changed path. A startup/version check does not establish biological validity.
+Keep tests, fixtures and real run outputs outside the tracked release tree.
 
 ## Commit & Pull Request Guidelines
 
@@ -97,7 +81,7 @@ whatshap`, `Corrected snp calling...`, or issue-linked prefixes like
 `NO-54 added option to index single bam file input`. Keep commits scoped to one
 change.
 
-Open PRs against `dev`. Include a concise summary, linked issue, test evidence,
+Open PRs against `main`. Include a concise summary, linked issue, test evidence,
 and any config or schema updates. If output structure or reports change, note
 the user-facing impact clearly.
 

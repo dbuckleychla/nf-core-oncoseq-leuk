@@ -5,15 +5,7 @@
   </picture>
 </h1>
 
-![Status: Pre-Release](https://img.shields.io/badge/status-pre--release-important)[![AWS CI](https://img.shields.io/badge/CI%20tests-full%20size-FF9900?labelColor=000000&logo=Amazon%20AWS)](https://nf-co.re/oncoseq/results)[![Cite with Zenodo](http://img.shields.io/badge/DOI-10.5281/zenodo.XXXXXXX-1073c8?labelColor=000000)](https://doi.org/10.5281/zenodo.XXXXXXX)
-[![nf-test](https://img.shields.io/badge/unit_tests-nf--test-337ab7.svg)](https://www.nf-test.com)
-
-[![Nextflow](https://img.shields.io/badge/nextflow%20DSL2-%E2%89%A524.04.2-23aa62.svg)](https://www.nextflow.io/)
-[![run with docker](https://img.shields.io/badge/run%20with-docker-0db7ed?labelColor=000000&logo=docker)](https://www.docker.com/)
-[![run with singularity](https://img.shields.io/badge/run%20with-singularity-1d355c.svg?labelColor=000000)](https://sylabs.io/docs/)
-[![Launch on Seqera Platform](https://img.shields.io/badge/Launch%20%F0%9F%9A%80-Seqera%20Platform-%234256e7)](https://cloud.seqera.io/launch?pipeline=https://github.com/nf-core/oncoseq)
-
-[![Get help on Slack](http://img.shields.io/badge/slack-nf--core%20%23oncoseq-4A154B?labelColor=000000&logo=slack)](https://nfcore.slack.com/channels/oncoseq)[![Follow on Twitter](http://img.shields.io/badge/twitter-%40nf__core-1DA1F2?labelColor=000000&logo=twitter)](https://twitter.com/nf_core)[![Follow on Mastodon](https://img.shields.io/badge/mastodon-nf__core-6364ff?labelColor=FFFFFF&logo=mastodon)](https://mstdn.science/@nf_core)[![Watch on YouTube](http://img.shields.io/badge/youtube-nf--core-FF0000?labelColor=000000&logo=youtube)](https://www.youtube.com/c/nf-core)
+This fork extends [CHUSJ Oncoseq v1.0.2](https://github.com/chusj-pigu/nf-core-oncoseq/tree/a663a10012e467ded972f1b98ded372d5f5ef2fa) with institutional AWS execution, tagged-uBAM input, extended QC, blood classification and an offline leukemia review report. See the [parent comparison and code cleanup](docs/upstream-differences.md) for additions, changed defaults and validation limits.
 
 The additive [Classy blood workflow](docs/classy-blood.md) runs alongside legacy Classy and supplies the native and review reports by default. ALMA3.1 is enabled with its native-approximation label; `--classy_blood_enable_alma3 false` disables it. Legacy classifier outputs are retained under `reports/classy_legacy/`.
 
@@ -21,7 +13,7 @@ The review report also includes a [Pharmacogenomics tab](docs/pharmacogenomics.m
 
 ## Dependencies
 
-- [Nextflow](https://www.nextflow.io/) ( version >= 26.04.0 & < 26.10.0 )
+- [Nextflow](https://www.nextflow.io/) (26.04.6 recommended and required by `clinical`; baseline minimum 26.04.0)
 - One of the following container engines:
   - [Docker](https://www.docker.com/)
   - [Singularity](https://sylabs.io/docs/)
@@ -29,17 +21,27 @@ The review report also includes a [Pharmacogenomics tab](docs/pharmacogenomics.m
 - [Java](https://www.oracle.com/java/technologies/downloads/) (required by Nextflow — see [Nextflow's Java requirements](https://www.nextflow.io/docs/latest/install.html) for the version matching your Nextflow release)
 
 > [!NOTE]
-> All pipeline tools (Dorado, minimap2, ClairS-TO, etc.) are bundled in per-process containers and pulled automatically — no manual installation needed beyond the above.
+> Pipeline tools are supplied in per-process containers. The default blood classifier requires access to its private runtime; see [Classy blood setup](docs/classy-blood.md). Use `--classy_blood false` to select legacy classification.
 
 ## Installation
+
+Clone this fork with its pinned tool modules:
+
+```bash
+git clone --recurse-submodules https://github.com/dbuckleychla/nf-core-oncoseq-leuk.git
+cd nf-core-oncoseq-leuk
+```
+
+For an existing checkout, run `git submodule update --init --recursive`. See [operator documentation](docs/README.md) for AWS deployment, private classifier images and reference setup. Tests and generated development artifacts are not bundled in this release tree.
 
 Refer to Nextflow documentation for installation instructions: [https://www.nextflow.io/docs/latest/getstarted.html](https://www.nextflow.io/docs/latest/getstarted.html)
 
 ## Quick Start
 
 ```bash
-nextflow run chusj-pigu/oncoseq \
+nextflow run . -profile docker \
    --input samplesheet.csv \
+   --qc_targets_bed /path/to/hg38-targets.bed \
    --outdir results \
    --ref_cache /path/to/reference/cache \
    --basecall_model 'sup' \
@@ -51,9 +53,9 @@ nextflow run chusj-pigu/oncoseq \
 
 With `--input` samplesheet:
 
-| sample  | input           | tumor_type |
-| ------- | --------------- | ---------- |
-| sample1 | /path/to/input/ | blood      |
+| sample           | input           | tumor_type |
+| ---------------- | --------------- | ---------- |
+| SYNTHETIC_SAMPLE | /path/to/input/ | blood      |
 
 ## Introduction
 
@@ -118,7 +120,7 @@ To retrospectively run workflows on different timepoints, [Ontime](https://githu
 - **Realtime mode** (`--realtime`): all reads are used, with no downsampling.
 - **Non-realtime mode**: only reads from the first hour of sequencing are used. The exception is `--cfdna` mode with `filter = yes`, which uses length-filtered reads (≤700 bp) instead.
 
-Each sample's `tumor_type` column value determines which classifier results are parsed in the report:
+With `--classy_blood false`, each sample's `tumor_type` selects legacy classifier results for the report. The default blood workflow is described [separately](docs/classy-blood.md):
 
 | `tumor_type` value | Classifiers shown                                                                                                 |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------- |
@@ -127,10 +129,10 @@ Each sample's `tumor_type` column value determines which classifier results are 
 | `solid`            | [CrossNN PanCancer](https://gitlab.com/euskirchen-lab/crossNN)                                                    |
 | `other`            | All classifiers                                                                                                   |
 
-As a complete pan-cancer classifier, [Optic](https://github.com/jwanglab/optic) is run for every tumor type. In `--cfdna` mode, every sample **additionally** receives a [Nanomix](https://github.com/Jonbroad15/nanomix) tissue-of-origin plot, regardless of `tumor_type`.
+The legacy pinned image lacks Optic model assets; the separate blood runtime supplies OPTiC. In `--cfdna` mode, every sample **additionally** receives a [Nanomix](https://github.com/Jonbroad15/nanomix) tissue-of-origin plot, regardless of `tumor_type`.
 
 > [!NOTE]
-> Prediction outputs (Alma, CrossNN Caper, CrossNN PanCancer, Marlin, MPACT, Nanomix and Optic) are generated for **all** samples. The `tumor_type` column only controls which models' results are presented in the final report.
+> Legacy prediction outputs (Alma, CrossNN Caper, CrossNN PanCancer, Marlin, MPACT and Nanomix) are generated for **all** samples. The `tumor_type` column only controls which models' results are presented in the final report.
 
 > [!WARNING]
 > These classifiers are run within a Rust integration called Classy, and use liftovers when `--genome` does not match the program probes. Results may differ slightly from the original programs.
@@ -160,9 +162,9 @@ defaults; use `--report_review false` to disable it.
 
 First, prepare a samplesheet with your input data that looks as follows:
 
-| sample  | input           | purity           | filter           | tumor_type                                                                                                                                                     |
-| ------- | --------------- | ---------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| sample1 | /path/to/input/ | _`--cfdna` only_ | _`--cfdna` only_ | Tumor type category (`blood`, `brain`, `solid`, or `other`). Controls which classifier results are present in the report. If not set, will default as `other`. |
+| sample           | input           | purity           | filter           | tumor_type                                                                                                                                                     |
+| ---------------- | --------------- | ---------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SYNTHETIC_SAMPLE | /path/to/input/ | _`--cfdna` only_ | _`--cfdna` only_ | Tumor type category (`blood`, `brain`, `solid`, or `other`). Controls which classifier results are present in the report. If not set, will default as `other`. |
 
 Most input can be provided as command line parameters if they are common, but they can also be provided in the samplesheet if they differ between samples:
 

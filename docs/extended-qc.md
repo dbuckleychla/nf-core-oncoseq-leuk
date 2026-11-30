@@ -55,21 +55,8 @@ The additional scans and independent pileup add I/O and compute cost. Native Cla
 
 The independent pileup invokes modkit directly in its pinned Classy slim image, which does not provide `python3`. The workflow routes only alignments with complete or partial modification availability to this process; disabled or unavailable methylation bypasses pileup. Python aggregation runs separately in the pinned QC Python runtime.
 
-## Synthetic validation
+## Validation
 
-The fixture builder and acceptance workflow use synthetic sequences and names only:
-
-```bash
-python3 tests/qc_extended/build_fixture.py --outdir /tmp/synthetic-qc-fixture
-ONCOSEQ_QC_TEST_PATH=/path/to/python/environment/bin \
-nextflow run . -main-script tests/subworkflows/local/extended_qc/acceptance.nf \
-    -c tests/subworkflows/local/extended_qc/local.config \
-    --qc_fixture_dir /tmp/synthetic-qc-fixture \
-    --qc_targets_bed /tmp/synthetic-qc-fixture/targets.bed \
-    --outdir /tmp/synthetic-qc-results
-python3 tests/qc_extended/check_publication.py /tmp/synthetic-qc-results
-```
-
-This local acceptance disables methylation and validates actual read/coverage calculations, sample completion, report content, and publication. The separate production-image methylation smoke test requires a supported Linux amd64 container environment; it must execute actual modkit rather than use a stub. See the detailed [implementation handoff](qc-expansion-handoff.md) for numerical definitions and test requirements.
+Synthetic acceptance checks exercise read/coverage calculations, completion, report content and publication. They are archived at commit `903c34c`, outside the release tree. Production-image methylation acceptance must run actual modkit in a supported Linux amd64 environment. Representative biological validation remains separate.
 
 Python QC tasks use the pinned review runtime's packaged interpreter (`/opt/wave/.pixi/envs/default/bin/python3`). Depth is streamed from the Samtools implementation bundled with pysam, and both versions are recorded. This avoids assuming that a Dorado/preprocessing image or the task PATH provides the required Python package or a separate Samtools executable.

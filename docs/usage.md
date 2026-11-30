@@ -121,7 +121,7 @@ TREATMENT_REP3,AEG588A6_S6_L004_R1_001.fastq.gz,
 | `fastq_1` | Full path to FastQ file for Illumina short reads 1. File has to be gzipped and have the extension ".fastq.gz" or ".fq.gz".                                                             |
 | `fastq_2` | Full path to FastQ file for Illumina short reads 2. File has to be gzipped and have the extension ".fastq.gz" or ".fq.gz".                                                             |
 
-An [example samplesheet](../assets/samplesheet.csv) has been provided with the pipeline.
+Use the samplesheet examples above and substitute paths to your private inputs.
 
 ## Running the pipeline
 
@@ -233,25 +233,11 @@ results/
 ├── cnv/                # Copy number variation analysis
 ├── coverage/           # Coverage analysis and statistics
 ├── time_series/        # Time-series analysis results (adaptive mode)
-├── reports/            # MultiQC and other analysis reports
+├── reports/            # Quarto and optional molecular review reports
 └── pipeline_info/      # Pipeline execution information
 ```
 
-## Test Profiles
-
-The pipeline includes several test profiles for validation:
-
-- `test`: Minimal test with small dataset
-- `test_fastq`: Test with pre-basecalled FASTQ input
-- `test_full`: Comprehensive test with realistic data
-- `test_full_ts`: Full test with time-series analysis
-- `test_drac`: Test configuration for DRAC cluster
-
-Example test run:
-
-```bash
-nextflow run nf-core/oncoseq -profile test,docker --outdir test_results
-```
+## Reusable parameters
 
 If you wish to repeatedly use the same parameters for multiple runs, rather than specifying each flag in the command, you can specify these in a params file.
 
@@ -377,7 +363,7 @@ Several generic profiles are bundled with the pipeline which instruct the pipeli
 
 The pipeline also dynamically loads configurations from [https://github.com/nf-core/configs](https://github.com/nf-core/configs) when it runs, making multiple config profiles for various institutional clusters available at run time. For more information and to check if your system is supported, please see the [nf-core/configs documentation](https://github.com/nf-core/configs#documentation).
 
-Note that multiple profiles can be loaded, for example: `-profile test,docker` - the order of arguments is important!
+Note that multiple profiles can be loaded, for example: `-profile aws,clinical` - the order of arguments is important!
 They are loaded in sequence, so later profiles can overwrite earlier profiles.
 
 If `-profile` is not specified, the pipeline will run locally and expect all software to be installed and available on the `PATH`. This is _not_ recommended, since it can lead to different results on different machines dependent on the computer environment.

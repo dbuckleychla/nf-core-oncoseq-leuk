@@ -2,11 +2,16 @@
 
 ## 1.0.2-leuk.1-dev
 
+- Document additions relative to parent v1.0.2 and retain a lean runtime release tree; archive tests/fixtures, remove stale automation and development artifacts, and remove unreachable/redundant code.
+- Add sampled-tag-validated streaming uBAM input, extended cellular-DNA QC and genome-wide CpG bedMethyl publication.
+- Add blood-focused Classy execution and native classification, pharmacogenomics, provenance and references in review reports.
+- Pin the clinical Dorado 2.2.0 runtime.
+
 - Add an optional offline molecular review report with exact allele annotation, COSMIC evidence, conservative breakpoint consensus and readable event plots.
 - Add immutable reference preflight and complete native caller evidence exports.
 - Retain both aligned BAMs and consolidated all-read uBAMs while suppressing shard, FASTQ and diagnostic BAM publication by default.
 
-- Add deterministic POD5 file-group sharding, default 16 in clinical mode, and per-sample/project unaligned BAM consolidation before existing downstream processing.
+- Add deterministic POD5 file-group sharding, default 32 in clinical mode, and per-sample/project unaligned BAM consolidation before existing downstream processing.
 - Add an independent institutional AWS Batch Terraform stack and launch profile.
 - Align example capacity with the institutional stack and make GHCR authentication optional for public images.
 - Extend exclusive BAM routing, add clinical step budgets and bounded resource retries, and set ClairS-TO/DeepSomatic indel minimum AF to 0.05.
@@ -20,11 +25,3 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## v1.0.0dev - [date]
 
 Initial release of nf-core/oncoseq, created with the [nf-core](https://nf-co.re/) template.
-
-### `Added`
-
-### `Fixed`
-
-### `Dependencies`
-
-### `Deprecated`

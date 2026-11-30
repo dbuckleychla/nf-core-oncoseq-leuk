@@ -238,7 +238,7 @@ def finish(catalog, vep, resources, sample, output, panel=None):
                         selected_review=consensus_candidate(ann,list(rec.filter),panel)
                         if selected_review:
                             consensus_review_total+=1
-                            if True:consensus_review.append(dict(selected_review,coordinates=json.loads(k),sample_evidence=sample_evidence(text,caller)))
+                            consensus_review.append(dict(selected_review,coordinates=json.loads(k),sample_evidence=sample_evidence(text,caller)))
                     candidate=small_candidate(ann,list(rec.filter),panel)
                     if candidate:
                         report_total+=1

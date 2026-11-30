@@ -4,7 +4,6 @@
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 include { NASVAR_PIPELINE   } from '../../../modules/local/nasvar/main.nf'
-include { modifyMetaId      } from '../../../subworkflows/local/utils_nfcore_oncoseq_pipeline/main.nf'
 
 
 /*

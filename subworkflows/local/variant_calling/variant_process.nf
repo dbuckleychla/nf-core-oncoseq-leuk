@@ -17,7 +17,6 @@ include { BCFTOOLS_QUERY as BCFTOOLS_QUERY_SNP } from '../../../modules/nf-core/
 include { ENSEMBL_VEP_TABLE                    } from '../../../modules/local/vcf_process/main.nf'
 // functions
 include { softwareVersionsToYAML       } from '../../../subworkflows/nf-core/utils_nfcore_pipeline'
-include { modifyMetaId                 } from '../../../subworkflows/local/utils_nfcore_oncoseq_pipeline'
 
 
 /*

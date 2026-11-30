@@ -6,7 +6,6 @@ import math
 import re
 from pathlib import Path
 
-VERSION = '1.0.0'
 FILES = ('summary.tsv', 'read_lengths.tsv', 'coverage.tsv', 'targets.tsv',
          'methylation.tsv', 'classifier_cpgs.tsv', 'adequacy.tsv', 'preprocessing.tsv')
 DIMENSIONS = ('scope', 'mapq', 'target_id', 'panel_id', 'stage', 'modification', 'threshold')

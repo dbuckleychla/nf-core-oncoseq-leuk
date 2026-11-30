@@ -21,7 +21,7 @@ Use a distinct backend state key or an independently managed local state for thi
 
 All 15 GHCR image digests in the current lock were verified anonymously readable on 20 November 2026. Public pulls use the default `ghcr_secret_arn = null`; workers receive no registry-secret policy or authentication hook. If private images are added, supply an existing same-region secret ARN with `username`/`accessToken` or `username`/`password` JSON. Workers retrieve it before ECS starts. Supply `ghcr_secret_kms_key_arn` only when that secret uses a customer-managed key.
 
-For the private Classy blood image, the recommended delivery design is ECR pull-through caching so ECR uses the upstream GHCR credential while workers pull with AWS IAM. The [image and AWS integration audit](classy-blood-private-image-audit.md) records the successful repository-specific PAT test, the MSQ Terraform cache pattern, and the separate launcher/output-contract changes required. This cache has not been deployed by the audit.
+The private Classy blood runtime requires an accessible image registry. See [the current image and deployment contract](classy-blood.md).
 
 ## Launching
 
@@ -45,7 +45,7 @@ Clinical AWS execution requires the dedicated BAM high queue. Larger tasks reser
 
 ## Reproducibility
 
-`clinical` pins Nextflow 26.04.6 and 36 Linux x86-64 image digests covering all 87 module processes. `nf-schema` remains pinned at 2.7.2. `images.lock.json` records the source tags, selected digests and process assignments. The clinical selectors take precedence over module image declarations. `scripts/check_release.py` checks coverage, config consistency and submodule revisions. Update the lock and its generated config together when changing an image.
+`clinical` pins Nextflow 26.04.6 and 39 Linux x86-64 image digests covering 106 process names. `nf-schema` remains pinned at 2.7.2. `images.lock.json` records the source tags, selected digests and process assignments. The clinical selectors take precedence over module image declarations. `scripts/check_release.py` checks coverage, config consistency and submodule revisions. Update the lock and its generated config together when changing an image.
 
 The nf-core institutional config reference, PharmCAT 3.2.0 positions, pbsv tandem repeats and Severus PoN URLs use fixed commits. Clinical execution requires an explicit reference cache and a VEP cache matching the chosen assembly and VEP version. Basecalling requires complete versioned model names and pre-staged model directories. Clinical runs fail when these cached assets are absent.
 
@@ -57,21 +57,18 @@ For SUP v5.2.0, use the compatibility evidence and GPU acceptance commands in th
 
 ## Verification
 
-The candidate passes 20 mocked Terraform cases, 15 Python helper/registry/routing tests and 35 focused nf-test cases covering input/cache validation, GPU routing, BAM reservations, retry promotion/ceilings, huge-input scaling, aliased image pins and real wrapper argument capture with mock callers. These tests do not run inference. Registry tests cover anonymous and authenticated worker startup. Nextflow lint reports no errors in the checked scripts. The pipeline compiles through its normal `--version` entry point.
+Run the retained release checks:
 
 ```bash
 terraform -chdir=terraform/aws init -backend=false
 terraform -chdir=terraform/aws validate
-terraform -chdir=terraform/aws test
 python3 scripts/check_release.py
-python3 -m unittest discover -s tests -p 'test_*.py'
-nf-test test tests/config --profile aws,clinical
-nf-test test tests/modules/local/clinical_threads --profile aws,clinical
-nf-test test tests/subworkflows/local/utils_nfcore_oncoseq_pipeline/validation.nf.test --profile ''
-nf-test test tests/subworkflows/local/utils_nfcore_oncoseq_pipeline/references.nf.test --profile ''
+NXF_OFFLINE=true nextflow run . -profile docker --version \
+    --qc_targets_bed assets/v2.0.1-pre-merge-panel-20kb-pad.bed \
+    --input assets/NOFILE --basecall_model sup --outdir /tmp/oncoseq-startup
 ```
 
-The full `test,docker` run requires the missing `test_data/basecalling/samplesheets/samplesheet.csv` and its data. Broad nf-core lint also reports template, schema and vendored-module differences, including expectations that conflict with this fork's pinned institutional configuration. These results are tracked with fixture and CI restoration in `oncoseq-y3t`. GPU execution, reference-content verification and clinical concordance remain pending.
+Install the pinned `nf-schema@2.7.2` plugin before offline startup. The archived synthetic suites exercise configuration and command contracts; they do not establish inference accuracy. Test profiles and fixtures are no longer distributed. GPU execution, reference-content verification and representative clinical concordance remain acceptance work. See the [parent comparison](upstream-differences.md).
 
 ### AWS CLI staging fails with missing zlib
 

@@ -8,7 +8,6 @@ include { DORADO_DEMULTIPLEX                        } from '../../../modules/loc
 include { DORADO_TRIM                               } from '../../../modules/local/dorado/main.nf'
 include { SAMTOOLS_QSFILTER                         } from '../../../modules/local/samtools/main.nf'
 include { SAMTOOLS_TOFASTQ                          } from '../../../modules/local/samtools/main.nf'
-include { HTSLIB_BGZIPTABIX                         } from '../../../modules/nf-core/htslib/bgziptabix/main'
 include { SEQKIT_STATS                              } from '../../../modules/nf-core/seqkit/stats/main'
 
 include { softwareVersionsToYAML                    } from '../../../subworkflows/nf-core/utils_nfcore_pipeline'

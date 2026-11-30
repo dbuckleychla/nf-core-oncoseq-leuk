@@ -18,7 +18,6 @@
 include { ONCOSEQ } from './workflows/oncoseq'
 include { PIPELINE_INITIALISATION } from './subworkflows/local/utils_nfcore_oncoseq_pipeline'
 include { PIPELINE_COMPLETION } from './subworkflows/local/utils_nfcore_oncoseq_pipeline'
-include { getMinQC } from './subworkflows/local/utils_nfcore_oncoseq_pipeline'
 
 //
 // WORKFLOW: Run main analysis pipeline depending on type of input
@@ -290,9 +289,6 @@ params {
 
     // Boolean whether to validate parameters against the schema at runtime
     validate_params: Boolean = true
-
-    // Base URL or local path to location of pipeline test dataset files
-    pipelines_testdata_base_path: Path = "${projectDir}/test_data/"
 
     // Suffix to add to the trace report filename. Default is the date and time in the format yyyy-MM-dd_HH-mm-ss.
     trace_report_suffix: String?

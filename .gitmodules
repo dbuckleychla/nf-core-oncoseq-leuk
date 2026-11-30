@@ -1,68 +1,64 @@
 [submodule "modules/local/clairsto"]
-	path = modules/local/clairsto
-	url = https://github.com/chusj-pigu/wf-modules
-	branch = clairsto
+    path = modules/local/clairsto
+    url = https://github.com/chusj-pigu/wf-modules
+    branch = clairsto
 [submodule "modules/local/dorado"]
-	path = modules/local/dorado
-	url = https://github.com/chusj-pigu/wf-modules
-	branch = dorado
+    path = modules/local/dorado
+    url = https://github.com/chusj-pigu/wf-modules
+    branch = dorado
 [submodule "modules/local/ontime"]
-	path = modules/local/ontime
-	url = https://github.com/chusj-pigu/wf-modules
-	branch = ontime
-[submodule "modules/local/qdnaseq"]
-	path = modules/local/qdnaseq
-	url = https://github.com/chusj-pigu/wf-modules
-	branch = qdnaseq
+    path = modules/local/ontime
+    url = https://github.com/chusj-pigu/wf-modules
+    branch = ontime
 [submodule "modules/local/quarto"]
-	path = modules/local/quarto
-	url = https://github.com/chusj-pigu/wf-modules
-	branch = quarto
+    path = modules/local/quarto
+    url = https://github.com/chusj-pigu/wf-modules
+    branch = quarto
 [submodule "modules/local/samtools"]
-	path = modules/local/samtools
-	url = https://github.com/chusj-pigu/wf-modules
-	branch = samtools
+    path = modules/local/samtools
+    url = https://github.com/chusj-pigu/wf-modules
+    branch = samtools
 [submodule "modules/local/qdnaseq"]
-	path = modules/local/qdnaseq
-	url = https://github.com/chusj-pigu/wf-modules
-	branch = qdnaseq
+    path = modules/local/qdnaseq
+    url = https://github.com/chusj-pigu/wf-modules
+    branch = qdnaseq
 [submodule "modules/local/clair3"]
-	path = modules/local/clair3
-	url = https://github.com/chusj-pigu/wf-modules
-	branch = clair3
+    path = modules/local/clair3
+    url = https://github.com/chusj-pigu/wf-modules
+    branch = clair3
 [submodule "modules/local/figeno"]
-	path = modules/local/figeno
-	url = https://github.com/chusj-pigu/wf-modules
-	branch = figeno
+    path = modules/local/figeno
+    url = https://github.com/chusj-pigu/wf-modules
+    branch = figeno
 [submodule "modules/local/ichorcna"]
-	path = modules/local/ichorcna
-	url = https://github.com/chusj-pigu/wf-modules
-	branch = ichorcna
+    path = modules/local/ichorcna
+    url = https://github.com/chusj-pigu/wf-modules
+    branch = ichorcna
 [submodule "modules/local/magick"]
-	path = modules/local/magick
-	url = https://github.com/chusj-pigu/wf-modules
-	branch = magick
+    path = modules/local/magick
+    url = https://github.com/chusj-pigu/wf-modules
+    branch = magick
 [submodule "modules/local/delly"]
-	path = modules/local/delly
-	url = https://github.com/chusj-pigu/wf-modules
-	branch = delly
+    path = modules/local/delly
+    url = https://github.com/chusj-pigu/wf-modules
+    branch = delly
 [submodule "modules/local/classy"]
-	path = modules/local/classy
-	url = https://github.com/chusj-pigu/wf-modules
-	branch = classy
+    path = modules/local/classy
+    url = https://github.com/chusj-pigu/wf-modules
+    branch = classy
 [submodule "modules/local/severus"]
-	path = modules/local/severus
-	url = https://github.com/chusj-pigu/wf-modules
-	branch = severus
+    path = modules/local/severus
+    url = https://github.com/chusj-pigu/wf-modules
+    branch = severus
 [submodule "modules/local/stellerator"]
-	path = modules/local/stellerator
-	url = https://github.com/chusj-pigu/wf-modules
-	branch = stellerator
+    path = modules/local/stellerator
+    url = https://github.com/chusj-pigu/wf-modules
+    branch = stellerator
 [submodule "modules/local/nasvar"]
-	path = modules/local/nasvar
-	url = https://github.com/chusj-pigu/wf-modules
-	branch = nasvar
+    path = modules/local/nasvar
+    url = https://github.com/chusj-pigu/wf-modules
+    branch = nasvar
 [submodule "modules/local/deepsomatic"]
-	path = modules/local/deepsomatic
-	url = https://github.com/chusj-pigu/wf-modules
-	branch = deepsomatic
+    path = modules/local/deepsomatic
+    url = https://github.com/chusj-pigu/wf-modules
+    branch = deepsomatic

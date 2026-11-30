@@ -43,13 +43,6 @@ def junction(row):
     return (kind, *sorted((left, right)))
 
 
-def compatible(a, b, distance):
-    ja, jb = junction(a), junction(b)
-    return bool(ja and jb and a['caller'] != b['caller'] and ja[0] == jb[0]
-                and all(x[0] == y[0] and x[2] == y[2] and abs(x[1] - y[1]) <= distance
-                        for x, y in zip(ja[1:], jb[1:])))
-
-
 def compatibility_edges(rows, distance):
     """Build the same graph using type/orientation partitions and a position window."""
     from collections import defaultdict

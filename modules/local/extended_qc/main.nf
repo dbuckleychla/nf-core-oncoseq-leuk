@@ -114,7 +114,7 @@ process QC_EXT_PREPROCESSING {
     script:
     def inputs = bams instanceof Collection ? bams : [bams]
     def descriptor = groovy.json.JsonOutput.toJson([[scope_type: scope.scope_type, scope_id: scope.id,
-        stage: scope.stage, format: scope.format, files: inputs.collect { it.toString() }]])
+        stage: scope.stage, format: scope.format, files: inputs.collect { input -> input.toString() }]])
     """
     cat > stage_inputs.json <<'QC_INPUTS'
     ${descriptor}
@@ -137,7 +137,7 @@ process QC_EXT_ASSEMBLE {
     tuple val(meta), path('metrics/metrics.json'), emit: metrics
     tuple val(meta), path('metrics/*.tsv'), emit: tables
     script:
-    def preprocessing = groovy.json.JsonOutput.toJson(stages.findAll { it.scope_type == 'sample' && it.scope_id == meta.id })
+    def preprocessing = groovy.json.JsonOutput.toJson(stages.findAll { stage -> stage.scope_type == 'sample' && stage.scope_id == meta.id })
     """
     cat > preprocessing.json <<'QC_STAGES'
     ${preprocessing}
@@ -196,7 +196,7 @@ process QC_EXT_RUN_SUMMARY {
     path('run_summary.tsv'), emit: summary
     path('run_preprocessing.tsv'), emit: preprocessing
     script:
-    def rows = groovy.json.JsonOutput.toJson(stages.findAll { it.scope_type == 'run' })
+    def rows = groovy.json.JsonOutput.toJson(stages.findAll { stage -> stage.scope_type == 'run' })
     """
     ${qcQuote(qcPythonPath(task.ext.qc_python))} "\$(command -v extended_qc.py)" run-summary --input samples --output run_summary.tsv
     ${qcQuote(qcPythonPath(task.ext.qc_python))} - <<'PY'

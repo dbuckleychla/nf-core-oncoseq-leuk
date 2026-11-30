@@ -6,7 +6,6 @@
 
 include { QUARTO_TEXT } from '../../../modules/local/quarto/main.nf'
 include { QUARTO_SECTION } from '../../../modules/local/quarto/main.nf'
-include { QUARTO_FIGURE } from '../../../modules/local/quarto/main.nf'
 include { QUARTO_REPORT } from '../../../modules/local/quarto/main.nf'
 include { softwareVersionsToYAML } from '../../../subworkflows/nf-core/utils_nfcore_pipeline'
 
@@ -36,7 +35,7 @@ workflow MIDNIGHT_REPORT {
     // Extract all versions into a single channel of values
     versions = softwareVersionsToYAML(ch_versions)
     // Collapse the channel of versions into a single value
-    versions = versions.collect().map { it.join('\n\n') }
+    versions = versions.collect().map { items -> items.join('\n\n') }
     versions = ch_id.combine(versions)
 
     // Give it an ID of versions
@@ -119,7 +118,6 @@ workflow MIDNIGHT_REPORT {
         ch_report_in
         )
 
-    ch_report = QUARTO_REPORT.out.report
 
 
 /*
@@ -129,6 +127,6 @@ workflow MIDNIGHT_REPORT {
 */
 
     emit:
-    ch_report
+    ch_report = QUARTO_REPORT.out.report
     html = QUARTO_REPORT.out.html
 }

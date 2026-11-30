@@ -278,7 +278,7 @@ require at least three supporting reads and applicable native filters.
 The implementation is tested with synthetic references and native record
 fixtures. Production acceptance requires the staged reference manifest and
 representative runs. Do not use the synthetic `test_data/review` references for
-analysis. The design and evaluation are in [report-redesign-plan.md](report-redesign-plan.md).
+analysis. Development fixtures and evaluation artifacts are archived at commit `903c34c`.
 
 ## Completion performance and progress
 
@@ -292,8 +292,7 @@ Count-only logs identify annotation, export and structural stages; annotation
 and export counters appear every 10,000 records. Cache statistics report fetch
 counts, hits, oversized-window fallbacks and accounted memory. The cache budget
 is 16 MiB per reference, and existing CPU/RAM requests remain unchanged.
-[Local benchmarks](benchmarks/review-local.md) show substantial clustered-case
-gains while documenting sparse-case overhead and limits on extrapolation.
+Archived synthetic benchmarks at commit `903c34c` showed clustered-case gains and sparse-case overhead; they do not predict production performance.
 
 ## Resume and input ordering
 

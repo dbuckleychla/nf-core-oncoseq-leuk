@@ -48,11 +48,10 @@ def build(sample, paths, output, panel=None):
                 candidate=consensus_candidate(ann,['PASS'],panel)
                 if candidate:
                     broad_total+=1
-                    if True:
-                        tx=candidate['display'].get('transcript') or {}
-                        broad.append(dict(candidate,coordinates=allele,caller='consensus',kind=meta['kind'],priority=1,review_group='consensus_review',
-                                          gene=tx.get('SYMBOL'),gene_context=candidate['display'],transcript=tx.get('Feature'),consequence=tx.get('Consequence'),
-                                          hgvsc=tx.get('HGVSc'),hgvsp=tx.get('HGVSp'),inclusion_reasons=['Consensus review: '+candidate['reason']]))
+                    tx=candidate['display'].get('transcript') or {}
+                    broad.append(dict(candidate,coordinates=allele,caller='consensus',kind=meta['kind'],priority=1,review_group='consensus_review',
+                                      gene=tx.get('SYMBOL'),gene_context=candidate['display'],transcript=tx.get('Feature'),consequence=tx.get('Consequence'),
+                                      hgvsc=tx.get('HGVSc'),hgvsp=tx.get('HGVSp'),inclusion_reasons=['Consensus review: '+candidate['reason']]))
         ordinary=bound_candidates(ordinary)
         for row in ordinary+broad:grouped[tuple(row['coordinates'])].append(row)
         counts.append(dict(caller=meta['caller'],kind=meta['kind'],selected_total=total,selected_display=len(ordinary),consensus_review_total=broad_total,consensus_review_display=len(broad)))

@@ -39,8 +39,4 @@ Alignment streams `samtools view → samtools reset → samtools fastq -T '*' �
 
 The default `qs ≥10` filter matches the clinical SUP path. Set `--ubam_min_qscore 9` for another appropriate cutoff, or `--ubam_min_qscore 0` to disable read-quality filtering and the `qs` requirement. `MM`/`ML` requirements remain. cfDNA length filtering reuses the existing aligned-BAM filtering path after mapping.
 
-A small synthetic check of streaming alignment and tag retention can be run with:
-
-```bash
-nf-test test tests/subworkflows/local/mapping/ubam.nf.test --profile test,docker
-```
+Synthetic streaming-alignment and tag-retention checks are available in the archived development suite at commit `903c34c`. Tests are not bundled in the release tree.

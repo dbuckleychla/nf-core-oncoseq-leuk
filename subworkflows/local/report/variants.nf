@@ -4,7 +4,6 @@
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 
-include { QUARTO_TEXT                                   } from '../../../modules/local/quarto/main.nf'
 include { QUARTO_SECTION as QUARTO_CNV_SECTION          } from '../../../modules/local/quarto/main.nf'
 include { QUARTO_SECTION as QUARTO_DELLY_SECTION        } from '../../../modules/local/quarto/main.nf'
 include { QUARTO_SECTION as QUARTO_SV_SECTION           } from '../../../modules/local/quarto/main.nf'
@@ -106,7 +105,6 @@ workflow VARIANT_REPORT {
                 id      : meta.id + '_' + chr,
                 sample  : meta.id     // store original once
             ]
-            def subtitle = chr
             tuple(new_meta, figure, type, chr)
             }
 
@@ -414,7 +412,7 @@ workflow VARIANT_REPORT {
         }
 
     QUARTO_FUSION_SECTION(
-       ch_section_fusion
+        ch_section_fusion
     )
 
 /*

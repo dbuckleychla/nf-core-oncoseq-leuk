@@ -44,9 +44,6 @@ process PARSE_JSON_COMBINED {
     tuple val(meta),
         path("*tucan.tsv"),
         emit: tucan
-    // Optic disabled: the pinned full Classy image lacks Optic assets (TODO.md).
-    // tuple val(meta),
-    //     path("*optic.tsv"), emit: optic
     path "versions.yml",
         emit: versions
 

@@ -305,7 +305,6 @@ process STELLERATOR {
     task.ext.when == null || task.ext.when
 
     script:
-    def args = task.ext.args ?: ''
     def prefix = task.ext.prefix ?: "${meta.id}"
     def threads = task.ext.threads ?: task.cpus
     def gtf = "${genome}.ncbiRefSeq.gtf"

@@ -90,11 +90,6 @@
                         "git_sha": "37f69c8ca3eb3d038a5d44f33a329e49f44bd4f2",
                         "installed_by": ["modules"]
                     },
-                    "minimap2/align": {
-                        "branch": "master",
-                        "git_sha": "135d883a43b1a2324b4112cd270cf22e20835533",
-                        "installed_by": ["modules"]
-                    },
                     "mosdepth": {
                         "branch": "master",
                         "git_sha": "999b9db1d6b8bdc591e1168e183f4cc87d6606f9",
