@@ -922,6 +922,13 @@ workflow ONCOSEQ {
             ch_review = ch_review.mix(selected_json.map { meta, path -> tuple(meta.id, 'classification', path) })
             ch_review = ch_review.mix(selected_plots.map { meta, path -> tuple(meta.id, 'figure:classification', path) })
         }
+        if (genome == 'hg38') {
+            ch_review = ch_review.mix(PHARMCAT.out.phenotypes.map { meta, path -> tuple(meta.id, 'pgx:phenotypes', path) })
+            ch_review = ch_review.mix(PHARMCAT.out.matcher.map { meta, path -> tuple(meta.id, 'pgx:matcher', path) })
+            ch_review = ch_review.mix(PHARMCAT.out.report_html.map { meta, path ->
+                tuple(meta.id.replaceAll(/_snp_vep_pharmcat$/, ''), 'pgx:report', path)
+            })
+        }
         if (genome != 'hg19') {
             ch_review = ch_review.mix(NASVAR.out.coverage.map { meta, path -> tuple(meta.id, 'nasvar:coverage', path) })
             ch_review = ch_review.mix(NASVAR.out.maf.map { meta, path -> tuple(meta.id, 'nasvar:maf', path) })

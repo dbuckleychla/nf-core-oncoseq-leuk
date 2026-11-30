@@ -115,6 +115,13 @@ def complete(sample, catalogue, payload, vep, references, panel, known_fusions, 
             events.extend(nasvar_events(native, sample, (gene_path, gene_audit)))
             shutil.copyfile(path, out / 'nasvar.native.json')
             statuses[kind] = 'completed'
+        elif kind in ('pgx:phenotypes', 'pgx:matcher'):
+            filename = 'pharmcat.phenotype.json' if kind == 'pgx:phenotypes' else 'pharmcat.match.json'
+            shutil.copyfile(path, out / filename)
+            statuses[kind] = 'completed'
+        elif kind == 'pgx:report':
+            (out / 'pharmcat.report-name.txt').write_text(item.get('name') or path.name.split('_', 1)[-1])
+            statuses[kind] = 'completed'
         elif kind == 'qc:alignment':
             shutil.copyfile(path, out / 'qc.alignment.json')
         elif kind == 'qc:extended':
@@ -211,6 +218,13 @@ def import_results(results, sample, output):
     if missing:
         raise ValueError('Missing native artifacts: ' + ', '.join(missing))
     metadata = classifier_folder / f'{sample}_classification.metadata.json'
+    for kind, folder, pattern in (
+        ('pgx:phenotypes', 'program_outputs/pharmcat', sample + '.pharmcat.phenotype.json'),
+        ('pgx:matcher', 'program_outputs/pharmcat', sample + '.pharmcat.match.json'),
+        ('pgx:report', 'variants/pharmcat', sample + '_*.pharmcat.report.html'),
+    ):
+        for path in sorted((root / folder).glob(pattern)):
+            inventory.append(dict(kind=kind, path=str(path.resolve()), name=path.name))
     allowed_plots = None
     if metadata.is_file():
         inventory.append(dict(kind='classification:metadata', path=str(metadata.resolve()), name=metadata.name))

@@ -194,6 +194,9 @@ workflow PHARMCAT {
 
     emit:
     versions               = ch_collated_versions
+    phenotypes             = PHARMCAT_PHENOTYPER.out.phenotyper_json
+    matcher                = PHARMCAT_MATCHER.out.matcher_json
+    report_html            = PHARMCAT_REPORTER.out.report_html
 
 }
 

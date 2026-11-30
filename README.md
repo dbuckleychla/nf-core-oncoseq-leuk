@@ -17,6 +17,8 @@
 
 The additive [Classy blood workflow](docs/classy-blood.md) runs alongside legacy Classy and supplies the native and review reports by default. ALMA3.1 is enabled with its native-approximation label; `--classy_blood_enable_alma3 false` disables it. Legacy classifier outputs are retained under `reports/classy_legacy/`.
 
+The review report also includes a [Pharmacogenomics tab](docs/pharmacogenomics.md) with separate native PharmCAT and NASVAR summaries, genotype-input completeness and ambiguity labels.
+
 ## Dependencies
 
 - [Nextflow](https://www.nextflow.io/) ( version >= 26.04.0 & < 26.10.0 )

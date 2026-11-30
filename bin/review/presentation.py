@@ -61,6 +61,8 @@ def add_classy_summary(data, results_root=None):
 
 
 def enrich(data, root, results_root=None):
+    from pharmacogenomics import enrich as enrich_pgx
+    enrich_pgx(data, root, results_root)
     from variant_presentation import enrich_variants
     enrich_variants(data)
     add_classy_summary(data, results_root)

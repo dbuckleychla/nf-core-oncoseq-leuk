@@ -5,6 +5,11 @@ workflow CHECK_REVIEW {
     main:
     def root = file(params.review_fixture_root)
     def inputs = new groovy.json.JsonSlurperClassic().parseText(file("${root}/inputs.json").text)
+    if (params.review_pgx) {
+        inputs += [[kind: 'pgx:phenotypes', path: 'pharmcat.synthetic.phenotype.json'],
+                    [kind: 'pgx:matcher', path: 'pharmcat.synthetic.match.json'],
+                    [kind: 'pgx:report', path: 'SYNTHETIC_snp_vep_pharmcat.pharmcat.report.html']]
+    }
     ch_inputs = channel.of(inputs)
         .flatMap { entries -> entries.collect { entry ->
             def selected = params.review_empty && entry.kind.startsWith('small:') ? entry.kind.split(':')[1] + '.empty.vcf.gz' :

@@ -56,6 +56,27 @@ nextflow_workflow {
             assert html.contains('"specification":"synthetic-v1"')
         }
     }
+    test("PharmCAT sources reach the pharmacogenomics tab without filling missing calls") {
+        when {
+            params {
+                outdir = "${outputDir}/results"
+                review_pgx = true
+            }
+        }
+        then {
+            assert workflow.success
+            def html = file(workflow.out.html[0][1]).text
+            def data = new groovy.json.JsonSlurperClassic().parseText(file("${workflow.out.data[0][1]}/review.json").text)
+            assert data.statuses.nasvar == 'completed'
+            assert data.statuses['pgx:phenotypes'] == 'completed'
+            assert html.contains('Pharmacogenomics')
+            assert html.contains('"pharmcat_available":true')
+            assert html.contains('Phenotype-consistent; genotype ambiguous')
+            assert html.contains('No PharmCAT finding reported; assessment incomplete')
+            assert html.contains('Synthetic allele-definition warning')
+            assert html.contains('../variants/pharmcat/SYNTHETIC_snp_vep_pharmcat.pharmcat.report.html')
+        }
+    }
     test("Empty candidate union remains a completed report") {
         when {
             params {

@@ -652,6 +652,7 @@
       const names = [
         ["overview", "Overview"],
         ["classification", "Classification"],
+        ["pgx", "Pharmacogenomics"],
         ["fusions", "Fusions"],
         ["small", "Small variants"],
         ["sv", "Structural variants"],
@@ -1112,6 +1113,91 @@
         ],
         "analysis status",
       );
+      const pgx = data.pharmacogenomics || {};
+      panel(
+        sections.pgx,
+        "Pharmacogenomics",
+        "Native PharmCAT and NASVAR results are shown separately. “No finding reported” describes the available output, not a tested negative. Missing VCF records are unknown genotypes, not reference calls. This tumor-profiling workflow does not provide a comprehensive germline pharmacogenetic assessment.",
+      );
+      panel(
+        sections.pgx,
+        "PharmCAT input completeness",
+        pgx.pharmcat_available
+          ? `${fmt(pgx.observed_positions)} / ${fmt(pgx.expected_positions)} listed gene-position entries have genotype calls. These counts describe supplied genotypes, not sequencing coverage; entries may overlap between genes.`
+          : "No PharmCAT finding reported — output unavailable; assessment incomplete.",
+      );
+      const pgxColumns = [
+        { label: "Gene", value: (r) => r.gene },
+        { label: "Native phenotype(s)", value: (r) => (r.phenotypes || []).join(" / ") || "No result" },
+        {
+          label: "Native diplotype candidates",
+          value: (r) =>
+            (r.candidates || []).join("; ") + (r.candidate_count > 6 ? `; … (${r.candidate_count} total)` : ""),
+        },
+        { label: "Called / listed positions", value: (r) => `${r.observed_positions} / ${r.expected_positions}` },
+        { label: "Interpretation", value: (r) => r.interpretation + "; " + r.completeness },
+      ];
+      const oncologyGenes = new Set(["TPMT", "NUDT15", "DPYD", "UGT1A1"]);
+      const primaryPgx = (pgx.pharmcat || []).filter((r) => oncologyGenes.has(r.gene));
+      const primaryPgxPanel = panel(sections.pgx, "PharmCAT: oncology-related genes");
+      if (primaryPgx.length) simpleTable(primaryPgxPanel, primaryPgx, pgxColumns);
+      else primaryPgxPanel.append(el("p", "No PharmCAT finding reported — assessment incomplete.", "muted"));
+      sections.pgx.append(
+        el(
+          "p",
+          "Example drug contexts: TPMT/NUDT15 — thiopurines; DPYD — fluoropyrimidines; UGT1A1 — irinotecan/belinostat. These identify gene relevance; detailed prescribing guidance is in the full PharmCAT report.",
+          "muted",
+        ),
+      );
+      const otherPgx = el("details");
+      otherPgx.append(el("summary", "Other PharmCAT genes"));
+      table(
+        otherPgx,
+        (pgx.pharmcat || []).filter((r) => !oncologyGenes.has(r.gene)),
+        pgxColumns,
+        "other pharmacogenomic genes",
+      );
+      sections.pgx.append(otherPgx);
+      const nasvarPgxPanel = panel(sections.pgx, "NASVAR locus results");
+      if (!(pgx.nasvar || []).length)
+        nasvarPgxPanel.append(el("p", "NASVAR pharmacogenomic locus output is not available.", "muted"));
+      else
+        simpleTable(nasvarPgxPanel, pgx.nasvar, [
+          { label: "Gene", value: (r) => r.gene },
+          { label: "Native genotype", value: (r) => r.genotype || "Not reported" },
+          { label: "Mean depth", value: (r) => fmt(r.mean_depth) },
+          {
+            label: "Native mutation / allele fraction",
+            value: (r) =>
+              (r.mutations || []).map((m) => `${m.change}: ${m.native_fraction}`).join("; ") || "None reported",
+          },
+          { label: "Amino-acid changes", value: (r) => (r.amino_acid_changes || []).join("; ") || "None reported" },
+        ]);
+      sections.pgx.append(
+        el(
+          "p",
+          "NASVAR mean depth is a gene/locus average, not evidence that all PharmCAT defining positions are callable. Native allele fractions are displayed as reported. A NASVAR genotype does not fill missing PharmCAT genotypes, and no phenotype is inferred from it here.",
+          "muted",
+        ),
+      );
+      const pgxNotes = el("details");
+      pgxNotes.append(el("summary", "Native PharmCAT warnings and provenance"));
+      for (const row of pgx.pharmcat || [])
+        for (const message of row.messages || []) pgxNotes.append(el("p", `${row.gene}: ${message}`));
+      for (const [position, messages] of Object.entries(pgx.matcher_warnings || {}))
+        pgxNotes.append(el("p", position + ": " + messages.join("; ")));
+      pgxNotes.append(
+        el("p", "Allele/phenotype definition releases: " + (pgx.allele_definition_versions || []).join(", ")),
+      );
+      if (pgx.nasvar_version) pgxNotes.append(el("p", "NASVAR version: " + fmt(pgx.nasvar_version)));
+      sections.pgx.append(pgxNotes);
+      if (pgx.report_href) {
+        const link = el("a", "Open the complete PharmCAT report and prescribing guidance");
+        link.href = pgx.report_href;
+        link.target = "_blank";
+        link.rel = "noopener";
+        sections.pgx.append(link);
+      }
       const cc = el("div", undefined, "cards"),
         additionalCards = el("div", undefined, "cards"),
         additionalClassifiers = el("details");
