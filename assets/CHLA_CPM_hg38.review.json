@@ -21,28 +21,28 @@
         },
         "gnomad_genome": {
             "uri": "s3://plm-cpm-sandbox-research-usw2/ONT/Oncoseq_refdata/hg38/gnomad/genomes/gnomad_genome_4.0_lite.vcf.gz",
-            "release": "4.0-institutional-lite",
+            "release": "4.0-CHLA_CPM-lite",
             "index": {
                 "uri": "s3://plm-cpm-sandbox-research-usw2/ONT/Oncoseq_refdata/hg38/gnomad/genomes/gnomad_genome_4.0_lite.vcf.gz.tbi"
             }
         },
         "gnomad_exome": {
             "uri": "s3://plm-cpm-sandbox-research-usw2/ONT/Oncoseq_refdata/hg38/gnomad/exomes/gnomad_exome_4.0_lite.vcf.gz",
-            "release": "4.0-institutional-lite",
+            "release": "4.0-CHLA_CPM-lite",
             "index": {
                 "uri": "s3://plm-cpm-sandbox-research-usw2/ONT/Oncoseq_refdata/hg38/gnomad/exomes/gnomad_exome_4.0_lite.vcf.gz.tbi"
             }
         },
         "clinvar": {
             "uri": "s3://plm-cpm-sandbox-research-usw2/ONT/Oncoseq_refdata/hg38/clinvar/clinvar.hg38.vcf.gz",
-            "release": "institutional-unpinned",
+            "release": "CHLA_CPM-unpinned",
             "index": {
                 "uri": "s3://plm-cpm-sandbox-research-usw2/ONT/Oncoseq_refdata/hg38/clinvar/clinvar.hg38.vcf.gz.tbi"
             }
         },
         "clinvar_common_pathogenic": {
             "uri": "s3://plm-cpm-sandbox-research-usw2/ONT/Oncoseq_refdata/hg38/hgnc/clinvar_pathogenic_common.vcf.gz",
-            "release": "institutional-unpinned",
+            "release": "CHLA_CPM-unpinned",
             "index": {
                 "uri": "s3://plm-cpm-sandbox-research-usw2/ONT/Oncoseq_refdata/hg38/hgnc/clinvar_pathogenic_common.vcf.gz.tbi"
             }

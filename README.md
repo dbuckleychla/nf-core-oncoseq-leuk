@@ -5,7 +5,7 @@
   </picture>
 </h1>
 
-This fork extends [CHUSJ Oncoseq v1.0.2](https://github.com/chusj-pigu/nf-core-oncoseq/tree/a663a10012e467ded972f1b98ded372d5f5ef2fa) with institutional AWS execution, tagged-uBAM input, extended QC, blood classification and an offline leukemia review report. See the [parent comparison and code cleanup](docs/upstream-differences.md) for additions, changed defaults and validation limits.
+This fork extends [CHUSJ Oncoseq v1.0.2](https://github.com/chusj-pigu/nf-core-oncoseq/tree/a663a10012e467ded972f1b98ded372d5f5ef2fa) with CHLA_CPM AWS execution, tagged-uBAM input, extended QC, blood classification and an offline leukemia review report. See the [parent comparison and code cleanup](docs/upstream-differences.md) for additions, changed defaults and validation limits.
 
 The additive [Classy blood workflow](docs/classy-blood.md) runs alongside legacy Classy and supplies the native and review reports by default. ALMA3.1 is enabled with its native-approximation label; `--classy_blood_enable_alma3 false` disables it. Legacy classifier outputs are retained under `reports/classy_legacy/`.
 
@@ -153,7 +153,7 @@ This mode is functional but experimental. It is designed for cf-DNA analysis, an
 
 Use `--report_review --review_references review.references.json` to add an offline leukemia review report. See [report setup, reference preparation and retention controls](docs/review-report.md). The original report remains available.
 
-The clinical profile enables this report by default and selects the institutional
+The clinical profile enables this report by default and selects the CHLA_CPM
 auxiliary cache and bundled unpinned development reference mapping. No uploaded
 checksum manifest is required during development. Explicit parameters override these
 defaults; use `--report_review false` to disable it.
@@ -334,4 +334,4 @@ You can cite the `nf-core` publication as follows:
 >
 > _Nat Biotechnol._ 2020 Feb 13. doi: [10.1038/s41587-020-0439-x](https://dx.doi.org/10.1038/s41587-020-0439-x).
 
-Cellular-DNA runs include [extended sequencing QC](docs/extended-qc.md) in the metric outputs and reports. The default QC exact-target BED is the institutional hg38 target panel; override `--qc_targets_bed` for another panel or assembly.
+Cellular-DNA runs include [extended sequencing QC](docs/extended-qc.md) in the metric outputs and reports. The default QC exact-target BED is the CHLA_CPM hg38 target panel; override `--qc_targets_bed` for another panel or assembly.

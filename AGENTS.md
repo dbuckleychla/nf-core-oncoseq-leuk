@@ -28,6 +28,13 @@ of PHI. If exposure is found, stop pushing, remove it from pending changes,
 and report the need for credential rotation/history cleanup without repeating
 the sensitive value.
 
+## Inherited agent specifications
+
+Keep `.agents/`, `.claude/` and the standalone `CLAUDE.md` in the release tree.
+Use `CHLA_CPM` for fork-specific site labels and preset filenames. Preserve
+existing external resource addresses and upstream nf-core site-config interfaces.
+Explicit user instructions take precedence over inherited template conventions.
+
 ## Project Structure & Module Organization
 
 `main.nf` is the pipeline entrypoint. Top-level workflows live in

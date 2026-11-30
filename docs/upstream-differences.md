@@ -25,17 +25,17 @@ The parent already provides Dorado basecalling and demultiplexing, minimap2 mapp
 
 ## Changed defaults and operating requirements
 
-- Clinical basecalling uses the pinned Dorado 2.2.0 image. The supplied institutional model selection uses SUP v5.2.0; GPU/model pairing and representative biological concordance remain acceptance work.
+- Clinical basecalling uses the pinned Dorado 2.2.0 image. The supplied CHLA_CPM model selection uses SUP v5.2.0; GPU/model pairing and representative biological concordance remain acceptance work.
 - ClairS-TO and DeepSomatic receive explicit 0.05 indel candidate-generation thresholds. These are separate from annotation and report selection rules.
-- VEP defaults to release 115. The optional molecular review requires hg38/GRCh38 and VEP 115. Clinical mode enables review and selects the institutional development reference mapping; ordinary execution leaves review disabled.
-- Extended QC is on by default for cellular DNA. Its default exact-target BED is an institutional hg38 S3 resource. Override `--qc_targets_bed` for local execution, another target panel or another assembly.
+- VEP defaults to release 115. The optional molecular review requires hg38/GRCh38 and VEP 115. Clinical mode enables review and selects the CHLA_CPM development reference mapping; ordinary execution leaves review disabled.
+- Extended QC is on by default for cellular DNA. Its default exact-target BED is a CHLA_CPM hg38 S3 resource. Override `--qc_targets_bed` for local execution, another target panel or another assembly.
 - Blood Classy and its ALMA3.1 option default to enabled. ALMA3.1 is labeled **native approximation**, with numerical parity unestablished. Use `--classy_blood false` to select legacy classification or `--classy_blood_enable_alma3 false` to omit ALMA3.1. The private runtime must be available to the executor.
 - Legacy Classy's missing OPTiC assets are not made available by the separate blood execution. Its disabled output declaration has been removed; the generic parser retains support for operator-supplied compatible images.
 - Runtime reference checks establish required paths and selected versions. The bundled development review mapping allows unpinned assets; it is not a fully checksum-locked clinical reference release.
 
 ## Release-tree cleanup and code audit
 
-Repository-owned tests, snapshots, synthetic fixtures, test profiles and nf-test configuration are excluded from the tracked release tree. They remain recoverable from commit `903c34c` and local ignored copies. Tests within pinned external submodules remain upstream-owned. Test-dependent and upstream-only automation, generated report previews, benchmark artifacts, development plans, editor scaffolding and obsolete audit narratives have been removed. Operator documentation, licenses, source provenance, module metadata, container build recipes, deployment configuration and content checks remain.
+Repository-owned tests, snapshots, synthetic fixtures, test profiles and nf-test configuration are excluded from the tracked release tree. They remain recoverable from commit `903c34c` and local ignored copies. Tests within pinned external submodules remain upstream-owned. Test-dependent and upstream-only automation, generated report previews, benchmark artifacts, development plans, editor scaffolding and obsolete audit narratives have been removed. Operator documentation, licences, source provenance, module metadata, container build recipes, deployment configuration, inherited agent/Claude specifications and content checks remain.
 
 The code audit followed imports recursively from `main.nf`, checked call sites and script references, and used Python static analysis. It removed:
 

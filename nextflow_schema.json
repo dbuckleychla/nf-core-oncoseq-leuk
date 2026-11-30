@@ -105,8 +105,8 @@
                 }
             }
         },
-        "institutional_config_options": {
-            "title": "Institutional config options",
+        "site_config_options": {
+            "title": "nf-core site config options",
             "type": "object",
             "fa_icon": "fas fa-university",
             "description": "Parameters used to describe centralised config profiles. These should not be edited.",
@@ -114,40 +114,40 @@
             "properties": {
                 "custom_config_version": {
                     "type": "string",
-                    "description": "Git commit id for Institutional configs.",
+                    "description": "Git commit id for nf-core site configs.",
                     "default": "4f87caf6c43b484cf358e34722a3bb6e1ce9c4c2",
                     "hidden": true,
                     "fa_icon": "fas fa-users-cog"
                 },
                 "custom_config_base": {
                     "type": "string",
-                    "description": "Base directory for Institutional configs.",
+                    "description": "Base directory for nf-core site configs.",
                     "default": "https://raw.githubusercontent.com/nf-core/configs/4f87caf6c43b484cf358e34722a3bb6e1ce9c4c2",
                     "hidden": true,
-                    "help_text": "If you're running offline, Nextflow will not be able to fetch the institutional config files from the internet. If you don't need them, then this is not a problem. If you do need them, you should download the files from the repo and tell Nextflow where to find them with this parameter.",
+                    "help_text": "If you're running offline, Nextflow will not be able to fetch the nf-core site config files from the internet. If you don't need them, then this is not a problem. If you do need them, you should download the files from the repo and tell Nextflow where to find them with this parameter.",
                     "fa_icon": "fas fa-users-cog"
                 },
                 "config_profile_name": {
                     "type": "string",
-                    "description": "Institutional config name.",
+                    "description": "nf-core site config name.",
                     "hidden": true,
                     "fa_icon": "fas fa-users-cog"
                 },
                 "config_profile_description": {
                     "type": "string",
-                    "description": "Institutional config description.",
+                    "description": "nf-core site config description.",
                     "hidden": true,
                     "fa_icon": "fas fa-users-cog"
                 },
                 "config_profile_contact": {
                     "type": "string",
-                    "description": "Institutional config contact information.",
+                    "description": "nf-core site config contact information.",
                     "hidden": true,
                     "fa_icon": "fas fa-users-cog"
                 },
                 "config_profile_url": {
                     "type": "string",
-                    "description": "Institutional config URL link.",
+                    "description": "nf-core site config URL link.",
                     "hidden": true,
                     "fa_icon": "fas fa-users-cog"
                 }
@@ -259,7 +259,7 @@
             "$ref": "#/$defs/input_output_options"
         },
         {
-            "$ref": "#/$defs/institutional_config_options"
+            "$ref": "#/$defs/site_config_options"
         },
         {
             "$ref": "#/$defs/generic_options"

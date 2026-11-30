@@ -3,7 +3,7 @@
 - [Changes from parent Oncoseq v1.0.2](upstream-differences.md)
 - [Workflow usage](usage.md) and [outputs](output.md)
 - [AWS deployment](aws.md) and [resource allocation](resource-allocation.md)
-- [Institutional references](institutional-references.md)
+- [CHLA_CPM references](CHLA_CPM-references.md)
 - [POD5 sharding](pod5-sharding.md) and [tagged uBAM input](ubam-input.md)
 - [Dorado image](dorado-image.md) and [SUP v5.2.0 compatibility](dorado-sup520.md)
 - [Blood classification](classy-blood.md)

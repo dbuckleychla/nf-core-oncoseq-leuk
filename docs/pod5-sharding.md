@@ -4,7 +4,7 @@
 
 ```bash
 nextflow run . -profile aws,clinical \
-  -params-file assets/institutional_hg38.params.json \
+  -params-file assets/CHLA_CPM_hg38.params.json \
   --input samplesheet.csv \
   --reference_aux_cache s3://YOUR_BUCKET/release/aux/ \
   --basecall_shards 32 \

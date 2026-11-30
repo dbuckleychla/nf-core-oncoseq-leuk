@@ -2,7 +2,7 @@ include { orderedReviewArtifacts } from './input_order'
 include { REVIEW_PREPARE ; REVIEW_VEP ; REVIEW_COMPLETE ; REVIEW_FIGURES ; REVIEW_RENDER ; REVIEW_PROVENANCE_ATTACH } from '../../../modules/local/review/prepare/main'
 
 def resolveReviewReferences(source) {
-    source = source ?: "${projectDir}/assets/institutional_hg38.review.json"
+    source = source ?: "${projectDir}/assets/CHLA_CPM_hg38.review.json"
     def manifestFile = file(source, checkIfExists: true)
     def manifest = new groovy.json.JsonSlurperClassic().parseText(manifestFile.text)
     if (manifest.schema_version != 1 || manifest.assembly != 'GRCh38') {

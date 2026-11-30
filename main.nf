@@ -251,22 +251,22 @@ params {
     // Email address for completion summary.
     email: String?
 
-    // Git commit id for Institutional configs.
+    // Git commit id for nf-core site configs.
     custom_config_version: String = '4f87caf6c43b484cf358e34722a3bb6e1ce9c4c2'
 
-    // Base directory for Institutional configs.
+    // Base directory for nf-core site configs.
     custom_config_base: String = 'https://raw.githubusercontent.com/nf-core/configs/4f87caf6c43b484cf358e34722a3bb6e1ce9c4c2'
 
-    // Institutional config name.
+    // nf-core site config name.
     config_profile_name: String?
 
-    // Institutional config description.
+    // nf-core site config description.
     config_profile_description: String?
 
-    // Institutional config contact information.
+    // nf-core site config contact information.
     config_profile_contact: String?
 
-    // Institutional config URL link.
+    // nf-core site config URL link.
     config_profile_url: String?
 
     // Display version and exit.

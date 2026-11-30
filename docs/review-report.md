@@ -13,14 +13,14 @@ not establish somatic origin or pathogenicity.
 
 ## Run on AWS Batch
 
-Use the existing institutional preset and Terraform-generated configuration.
+Use the existing CHLA_CPM preset and Terraform-generated configuration.
 Supply the input, output and work paths used for your run:
 
 ```bash
 nextflow run . \
     -profile clinical,aws \
     -c aws.generated.config \
-    -params-file assets/institutional_hg38.params.json \
+    -params-file assets/CHLA_CPM_hg38.params.json \
     --input validation-pod5.csv \
     --outdir "$OUT_URI" \
     -work-dir "$WORK_URI" \
@@ -29,9 +29,9 @@ nextflow run . \
 
 Use the actual filename of your Terraform-generated configuration in place of
 `aws.generated.config`. The review manifest accepts local files and S3 URIs.
-Clinical defaults use the institutional `hg38/aux/` prefix under
+Clinical defaults use the CHLA_CPM `hg38/aux/` prefix under
 `s3://plm-cpm-sandbox-research-usw2/ONT/Oncoseq_refdata/` and the bundled
-`assets/institutional_hg38.review.json` development mapping. No uploaded
+`assets/CHLA_CPM_hg38.review.json` development mapping. No uploaded
 manifest or operator-generated checksums are required during development. Explicit
 `--reference_aux_cache` and `--review_references` values override those defaults.
 Use `--report_review false` to disable the extra report.
@@ -45,8 +45,8 @@ analytical FASTA checksum. Pin and validate reference identity before launch
 VEP remains at release 115. Supply the existing matching cache. The report
 does not download annotation resources or models at runtime.
 
-For copy/upload commands using the institutional reference root, see
-[Stage institutional references](stage-review-references.md).
+For copy/upload commands using the CHLA_CPM reference root, see
+[Stage CHLA_CPM references](stage-review-references.md).
 
 ## Reference manifest
 
@@ -137,7 +137,7 @@ counts by contig and checksums in the preparation audit. It still fails on REF
 mismatches at unmasked bases. Default preparation remains strict without this
 flag. A source index is unnecessary because preparation reads sequentially.
 The inspected v105 targeted-screen catalogue completed against the full
-institutional analysis-set FASTA after excluding four chrY transcript records;
+CHLA_CPM analysis-set FASTA after excluding four chrY transcript records;
 all remaining REF alleles passed strict normalization.
 
 COSMIC records with FILTER `.` are valid annotation input. Recurrence values

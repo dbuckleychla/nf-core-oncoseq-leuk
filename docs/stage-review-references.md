@@ -1,11 +1,11 @@
-# Stage institutional references for Oncoseq
+# Stage CHLA_CPM references for Oncoseq
 
 The copy block requires only AWS CLI and performs direct S3-to-S3 copies.
 It downloads no reference files locally. Use your usual AWS profile; these
 private bucket operations use authenticated access. The later COSMIC and
 manifest preparation steps use existing local files, Python 3 and Docker.
 
-The source is the existing institutional reference prefix. The destination is
+The source is the existing CHLA_CPM reference prefix. The destination is
 `s3://plm-cpm-sandbox-research-usw2/ONT/Oncoseq_refdata/`. No AWS uploads were
 performed during development.
 
@@ -67,7 +67,7 @@ done < assets/reference_aux_hg38.urls
 aws s3 sync "$LOCAL_REFS/hg38/aux/" "$ONCOSEQ_REF_ROOT/hg38/aux/" --only-show-errors
 ```
 
-The explicit VCF names above match the institutional reference mapping. Missing
+The explicit VCF names above match the CHLA_CPM reference mapping. Missing
 objects stop the script. The ClinVar input is the chromosome-compatible
 `clinvar.hg38.vcf.gz` derivative, rather than the original numeric-contig file.
 The review uses the unpadded target BED; the analytical preset uses the buffered
@@ -124,7 +124,7 @@ See [COSMIC preparation and joins](review-report.md#prepare-cosmic).
 ## Optional prelaunch checksum manifest
 
 Skip this section for development runs: the clinical profile uses the bundled
-`assets/institutional_hg38.review.json` mapping and needs no uploaded manifest.
+`assets/CHLA_CPM_hg38.review.json` mapping and needs no uploaded manifest.
 Reference pinning before launch is tracked as `oncoseq-u7o`.
 
 This optional step hashes existing local reference files beneath `LOCAL_REFS`, using
@@ -154,8 +154,8 @@ files = {
     'fai': ('hg38/fasta/hg38.analysisSet.fa.fai', 'GRCh38-analysisSet'),
     'targets': ('hg38/targets/DARGAN_OCCRA_ALMA_CHLA_wishlist.GENCODE_v50.hg38.bed', 'GENCODE-v50-assay-targets'),
     'gff': ('hg38/nasvar/GCF_000001405.40_GRCh38.p14_genomic.gff', 'GRCh38.p14'),
-    'gnomad_genome': ('hg38/gnomad/genomes/gnomad_genome_4.0_lite.vcf.gz', '4.0-institutional-lite'),
-    'gnomad_exome': ('hg38/gnomad/exomes/gnomad_exome_4.0_lite.vcf.gz', '4.0-institutional-lite'),
+    'gnomad_genome': ('hg38/gnomad/genomes/gnomad_genome_4.0_lite.vcf.gz', '4.0-CHLA_CPM-lite'),
+    'gnomad_exome': ('hg38/gnomad/exomes/gnomad_exome_4.0_lite.vcf.gz', '4.0-CHLA_CPM-lite'),
     'clinvar': ('hg38/clinvar/clinvar.hg38.vcf.gz', clinvar),
     'clinvar_common_pathogenic': ('hg38/hgnc/clinvar_pathogenic_common.vcf.gz', rescue),
     'cosmic_targeted': ('hg38/cosmic/cosmic.targeted.v105.GRCh38.vcf.gz', 'v105'),
@@ -186,13 +186,13 @@ releases after approving the manifest.
 
 ## Run with the staged resources
 
-The institutional preset now points to the Oncoseq reference root. After all
+The CHLA_CPM preset now points to the Oncoseq reference root. After all
 copies finish, the clinical profile supplies the auxiliary cache, review
 enablement and bundled development reference mapping automatically. Use the preset:
 
 ```bash
 -profile aws,clinical \
--params-file assets/institutional_hg38.params.json
+-params-file assets/CHLA_CPM_hg38.params.json
 ```
 
 See [the complete AWS run example](review-report.md#run-on-aws-batch). The Batch

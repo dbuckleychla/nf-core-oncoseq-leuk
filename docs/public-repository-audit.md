@@ -8,11 +8,11 @@ Explicitly synthetic fixtures and public reference names remain.
 
 - Current tracked files, including the compressed synthetic VCF/BAM fixtures.
 - All reachable fork Git references: 2,544 historical file blobs were examined
-  for institutional clinical-accession and credential patterns. Commit messages
+  for CHLA_CPM clinical-accession and credential patterns. Commit messages
   were also checked for recognizable clinical accessions.
 - Gitleaks 8.30.1 scanned 1,066 reachable Git commits (about 255 MB of patches)
   and the working directory, including archive inspection (about 1.50 GB),
-  including initialized submodule source files. The institutional-accession
+  including initialized submodule source files. The CHLA_CPM-accession
   guard separately inspected 245 initialized submodule tracked files.
   Archive detection misclassified two plain-text `tab.gz.config` test files;
   those were inspected as text and included in the Git-history scan.
@@ -61,7 +61,7 @@ scanning the already-audited thousand-commit history during routine fixes.
 Do not bypass the checks or use broad allowlists to conceal findings. The guard
 reports blob hashes and categories rather than sensitive values or filenames.
 It accepts reference metadata and synthetic identifiers; it rejects the known
-institutional clinical-accession pattern, including encoded forms and gzip
+CHLA_CPM clinical-accession pattern, including encoded forms and gzip
 content. Gitleaks adds broader secret/entropy detection.
 
 Automated scanners cannot establish that arbitrary free text, images, genomic
