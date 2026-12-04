@@ -76,7 +76,8 @@ workflow REVIEW_REPORT {
         tuple(meta + [review_candidates: counts.candidate_alleles], catalogue, payload)
     }
     REVIEW_VEP(ch_prepared, reference, vep_cache, code, channel.value(resolved[0].resources.fasta.sha256 ?: ''))
-    REVIEW_COMPLETE(REVIEW_VEP.out.annotated, paths, refs, panel, known, channel.value(file("${projectDir}/images.lock.json")), code)
+    REVIEW_COMPLETE(REVIEW_VEP.out.annotated, paths, refs, panel, known, channel.value(file("${projectDir}/images.lock.json")), code,
+        channel.value(file("${projectDir}/bin/review/filtered_union.py", checkIfExists: true)))
 
     ch_data = REVIEW_COMPLETE.out.data.branch { _meta, data ->
         figures: new groovy.json.JsonSlurperClassic().parseText(file("${data.toUriString()}/review.json").text).structural_events.any { event -> event.selected }
@@ -96,4 +97,6 @@ workflow REVIEW_REPORT {
     emit:
     html = REVIEW_PROVENANCE_ATTACH.out.html
     data = REVIEW_COMPLETE.out.data
+    filtered_union = REVIEW_COMPLETE.out.filtered_union
+    union_audit = REVIEW_COMPLETE.out.union_audit
 }

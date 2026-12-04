@@ -159,6 +159,10 @@ def complete(sample, catalogue, payload, vep, references, panel, known_fusions, 
         result['runtime_provenance'] = json.loads(run_provenance.read_text())
     if manifest.get('pinning') == 'development':
         result['warnings'].append('Development references are unpinned; reference checksums must be pinned before clinical launch.')
+    from filtered_union import export
+    result['small_variant_union'] = export(sample, out, refs['fai'], refs['targets'],
+                                           out / (sample + '.small_variants.filtered_union.vcf.gz'),
+                                           expected_callers=[source['caller'] for source in sources])
     progress('Writing final review data and provenance')
     write_json(out / 'review.json', result)
     write_json(out / 'manifest.json', dict(schema_version=1, sample=sample, assembly='GRCh38',

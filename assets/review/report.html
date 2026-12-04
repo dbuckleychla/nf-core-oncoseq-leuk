@@ -2226,7 +2226,15 @@
       );
       methods.append(detail);
       const files = panel(sections.provenance, "Downloadable files");
+      const unionFiles = data.small_variant_union
+        ? [
+            data.sample + ".small_variants.filtered_union.vcf.gz",
+            data.sample + ".small_variants.filtered_union.vcf.gz.tbi",
+            data.sample + ".small_variants.filtered_union.json",
+          ]
+        : [];
       for (const name of [
+        ...unionFiles,
         "small_variants.tsv.gz",
         "structural_events.tsv.gz",
         "caller_evidence.tsv.gz",
