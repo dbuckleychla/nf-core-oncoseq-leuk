@@ -237,19 +237,22 @@ Use `--report_review --review_references /path/to/review.references.json` to ena
 
 Paths are relative to `--outdir` and appear only when the corresponding analysis runs:
 
-| Path                                                               | Contents                                                                                                              |
-| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| `reports/<sample>.html`                                            | Native report, including extended QC and selected blood/legacy classification.                                        |
-| `reports/<sample>.review.html`                                     | Portable offline molecular review.                                                                                    |
-| `reports/review/<sample>/`                                         | Review evidence exports and manifest.                                                                                 |
-| `reports/tumor_classifiers/`                                       | Native blood Classy JSON, plots, score tables and model metadata.                                                     |
-| `reports/classy_legacy/<sample>/`                                  | Retained legacy Classy results.                                                                                       |
-| `variants/pharmcat/`                                               | Native PharmCAT report outputs.                                                                                       |
-| `qc_extended/<sample>/`                                            | `metrics.json` and tabular read, coverage, target, methylation, classifier-CpG, adequacy and preprocessing summaries. |
-| `qc_extended/run_summary.tsv`, `qc_extended/run_preprocessing.tsv` | Run-level QC summaries.                                                                                               |
-| `methylation/<sample>.genomewide.cpg.bedmethyl.gz`                 | Full-BAM, combined-strand CpG pileup with separate 5mC/5hmC calls, when methylation QC succeeds.                      |
-| `alignments/`                                                      | Alignment outputs, plus the validation JSON for uBAM input.                                                           |
-| `ubams/<sample>.unaligned.bam`                                     | Consolidated all-read uBAM produced by basecalling when publication is enabled.                                       |
+| Path                                                               | Contents                                                                                                                                                |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reports/<sample>.html`                                            | Native report, including extended QC and selected blood/legacy classification.                                                                          |
+| `reports/<sample>.review.html`                                     | Portable offline molecular review.                                                                                                                      |
+| `reports/review/<sample>/`                                         | Review evidence exports and manifest.                                                                                                                   |
+| `reports/tumor_classifiers/`                                       | Native blood Classy JSON, plots, score tables and model metadata.                                                                                       |
+| `reports/classy_legacy/<sample>/`                                  | Retained legacy Classy results.                                                                                                                         |
+| `variants/SNPs/<sample>.small_variants.filtered_union.vcf.gz`      | Indexed union for VarSeq: exact targets, existing 1% population eligibility, and PASS with DP ≥10 in at least one caller; per-caller evidence retained. |
+| `variants/pharmcat/`                                               | Native PharmCAT report outputs.                                                                                                                         |
+| `qc_extended/<sample>/`                                            | `metrics.json` and tabular read, coverage, target, methylation, classifier-CpG, adequacy and preprocessing summaries.                                   |
+| `qc_extended/run_summary.tsv`, `qc_extended/run_preprocessing.tsv` | Run-level QC summaries.                                                                                                                                 |
+| `methylation/<sample>.genomewide.cpg.bedmethyl.gz`                 | Full-BAM, combined-strand CpG pileup with separate 5mC/5hmC calls, when methylation QC succeeds.                                                        |
+| `alignments/`                                                      | Alignment outputs, plus the validation JSON for uBAM input.                                                                                             |
+| `ubams/<sample>.unaligned.bam`                                     | Consolidated all-read uBAM produced by basecalling when publication is enabled.                                                                         |
+
+The [filtered small-variant union](docs/review-report.md#filtered-small-variant-union-for-varseq) is produced with review reporting. It includes qualifying ClairS-TO, DeepSomatic and Clair3 alleles before gene/consequence/report-table selection, with `CALLERS`, `PASS_CALLERS` and `ELIGIBLE_CALLERS` fields and separate native evidence. Population filtering retains the existing unknown-frequency and explicit whitelist-rescue handling; exact regions come from the review reference manifest. Its `.tbi` index and `.json` audit accompany the VCF.
 
 Coverage breadth is reported at 1x, 5x, 10x, 20x, 30x, 50x, 100x, 150x and 200x. The genome-wide bedMethyl contains observed CpGs; unobserved reference CpGs contribute to aggregate denominators rather than synthetic output rows. Disabled or unavailable methylation produces no bedMethyl file. The extra BAM scans and pileup add compute and I/O cost; [QC definitions](docs/extended-qc.md) explain scope and missingness.
 

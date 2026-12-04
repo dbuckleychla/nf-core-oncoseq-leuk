@@ -235,6 +235,50 @@ Machine-readable data and complete annotation exports are published beneath
 exports contain valid target alleles and original caller records; primary
 report selection additionally applies caller PASS and review policy.
 
+### Filtered small-variant union for VarSeq
+
+When review reporting completes, upload
+`variants/SNPs/<sample>.small_variants.filtered_union.vcf.gz` to VarSeq. Its
+adjacent `.tbi` index and `.json` selection audit are also published. Copies
+remain under `reports/review/<sample>/`, with download links in the HTML report.
+
+The union combines ClairS-TO, DeepSomatic and Clair3 by exact normalized
+`CHROM, POS, REF, ALT`. Each retained allele must overlap the **exact-target BED
+in `review_references.resources.targets`**, satisfy the existing population
+eligibility policy, and have **at least one native PASS record with FORMAT/DP
+≥10**. Depth is assessed within a single passing record; depths are never added
+across callers. Missing depth does not qualify. Target overlap uses the
+normalized REF span, including the anchor base for insertions.
+
+The population policy excludes combined gnomAD exome/genome frequency above
+1%, retaining the existing explicit whitelist rescues and unknown-frequency
+status. The export does not apply gene-panel, consequence, COSMIC blood/lymphoid
+or report-presentation selection, so it can contain additional variants for
+annotation and filtering in VarSeq. It includes germline Clair3 evidence and
+does not establish somatic origin. The report tables retain their existing
+selection; a displayed call without sufficient depth can be absent from this
+export. The export requires `--report_review` (enabled by `clinical`).
+
+| VCF field                                     | Meaning                                                                                              |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `INFO/CALLERS`                                | Native callers detecting the exact allele, including filtered or shallow records.                    |
+| `INFO/PASS_CALLERS`                           | Callers with at least one PASS record.                                                               |
+| `INFO/ELIGIBLE_CALLERS`                       | Callers with at least one PASS record at DP ≥10.                                                     |
+| `INFO/POP_AF`, `INFO/POP_STATUS`              | Review population frequency and eligibility status.                                                  |
+| `FORMAT/CS_*`, `DS_*`, `C3_*`                 | Separate ClairS-TO, DeepSomatic and Clair3 GT, DP, AD, AF, GQ and QUAL.                              |
+| `INFO/CS_FILTER`, `DS_FILTER`, `C3_FILTER`    | Native filters across matching records.                                                              |
+| `INFO/CS_RECORDS`, `DS_RECORDS`, `C3_RECORDS` | Percent-encoded JSON containing all matching normalized caller records and their INFO/FORMAT fields. |
+| `INFO/PRIMARY_CALLER`                         | Caller supplying standard GT/DP/AD/AF/GQ and QUAL.                                                   |
+| `INFO/GT_DISCORDANT`                          | Nonmissing genotypes disagree among passing records.                                                 |
+
+Standard VCF fields come from one eligible caller, preferring ClairS-TO, then
+DeepSomatic, then Clair3. Within a caller, an eligible PASS record is preferred,
+then a PASS record, then the highest QUAL. These fields are not pooled estimates
+or a consensus genotype. AF is copied from native AF/VAF when available;
+otherwise it remains missing. VEP CSQ, ClinVar and COSMIC annotations are retained.
+Runs without qualifying alleles produce a valid empty, indexed VCF and an audit
+with zero union alleles. The existing two-caller consensus exports remain available.
+
 Copy the sample's review directory locally. Re-render its prepared JSON and
 figures without running callers:
 

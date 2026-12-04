@@ -95,9 +95,12 @@ process REVIEW_COMPLETE {
     path known_fusions
     path image_lock
     val code_digest
+    path union_script
 
     output:
     tuple val(meta), path('review_data'), emit: data
+    tuple val(meta), path('*.filtered_union.vcf.gz'), path('*.filtered_union.vcf.gz.tbi'), emit: filtered_union
+    tuple val(meta), path('*.filtered_union.json'), emit: union_audit
     tuple val("${task.process}"), val('oncoseq-review'), eval('review_report.py --version'), topic: versions, emit: versions
 
     script:
@@ -110,6 +113,16 @@ process REVIEW_COMPLETE {
     review_report.py complete --sample ${sample} --catalogue ${reviewShellQuote(catalogue)} --payload ${reviewShellQuote(payload)} \\
         --vep ${reviewShellQuote(vep)} --references references.json --panel ${reviewShellQuote(panel)} \\
         --known-fusions ${reviewShellQuote(known_fusions)} --image-lock ${reviewShellQuote(image_lock)} --code-digest ${code_digest} --distance ${params.review_fusion_distance} --output review_data
+    # Stage the current exporter even when using the existing review runtime.
+    if [ ! -f ${reviewShellQuote('review_data/' + meta.id + '.small_variants.filtered_union.vcf.gz')} ]; then
+        python3 ${reviewShellQuote(union_script)} --sample ${sample} --review-dir review_data \\
+            --fai ${reviewShellQuote(reference_manifest.resources.fai.path)} \\
+            --targets ${reviewShellQuote(reference_manifest.resources.targets.path)} \\
+            --output ${reviewShellQuote('review_data/' + meta.id + '.small_variants.filtered_union.vcf.gz')}
+    fi
+    cp ${reviewShellQuote('review_data/' + meta.id + '.small_variants.filtered_union.vcf.gz')} .
+    cp ${reviewShellQuote('review_data/' + meta.id + '.small_variants.filtered_union.vcf.gz.tbi')} .
+    cp ${reviewShellQuote('review_data/' + meta.id + '.small_variants.filtered_union.json')} .
     """
 }
 
