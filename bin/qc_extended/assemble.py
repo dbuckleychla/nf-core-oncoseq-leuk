@@ -124,9 +124,15 @@ def assemble(sample, alignment, methylation, reference, preprocessing=(), proven
     if methylation.get('scopes') and not methylation['scopes']['genome_primary']['combined']['sites']:
         warnings.append(dict(code='no_valid_cpg_calls', component='methylation', count=1, message='No valid primary-genome CpG calls observed'))
     maximum_depth = max((int(k) for k, v in alignment['coverage']['0']['genome_primary']['histogram'].items() if v), default=0)
-    if maximum_depth >= 65000:
-        warnings.append(dict(code='potential_high_modkit_depth', component='methylation', count=1,
-                             message='Source depth may exceed the optimized modkit high-depth range; no downsampling was enabled'))
+    filtering = methylation.get('filtering', {})
+    depth_limit = filtering.get('max_depth') or 65000
+    if maximum_depth >= depth_limit:
+        if filtering.get('high_depth'):
+            warnings.append(dict(code='potential_modkit_depth_cap', component='methylation', count=1,
+                                 message=f'Source depth may reach the {depth_limit}-observation modkit cap; high-depth methylation counts may be limited'))
+        else:
+            warnings.append(dict(code='potential_high_modkit_depth', component='methylation', count=1,
+                                 message='Source depth may exceed the optimized modkit high-depth range; no downsampling was enabled'))
     provenance = dict(provenance or {}, reference_sha256=reference['reference_sha256'],
                       target_intervals=alignment['target_intervals'], basecalling_models=alignment['models'],
                       classifier_panels=[{k: v for k, v in p.items() if k != 'depth'} for p in methylation.get('features', [])],

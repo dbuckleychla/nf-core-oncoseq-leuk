@@ -53,14 +53,16 @@ process QC_EXT_MODKIT_PILEUP {
     tuple val(ref_meta), path(fasta), path(fai)
     val code_digest
     output:
-    tuple val(meta), path('pileup.bed.gz'), path('modkit.version.txt'), emit: pileup
+    tuple val(meta), path('pileup.bed.gz'), path('modkit.version.txt'), path('modkit.policy.json'), emit: pileup
     script:
     """
     modkit pileup ${qcQuote(bam)} pileup.bed.gz --ref ${qcQuote(fasta)} \\
         --cpg --modified-bases 5mC 5hmC --combine-strands --bgzf \\
+        --high-depth --max-depth 60000 \\
         --threads ${Math.min(8, task.cpus as int)} --num-reads 10042 --filter-percentile 0.1 \\
         --log-filepath modkit.log
     modkit --version > modkit.version.txt
+    printf '%s' '{"high_depth":true,"max_depth":60000,"depth_cap_selection":"processing_order","depth_cap_scope":"combined_CpG_observations"}' > modkit.policy.json
     """
 }
 
@@ -69,7 +71,7 @@ process QC_EXT_METHYLATION {
     label 'qc_extended_bam'
     container 'community.wave.seqera.io/library/oncoseq_review_1_0_0@sha256:b143e350e1dae33ad26758fc6f9ccf2392cb8b49881de73960f42525602d5eb5'
     input:
-    tuple val(meta), path(enrichment, stageAs: 'enrichment/*'), path(targets, stageAs: 'targets/*'), path(alignment), path(pileup), path(modkit_version)
+    tuple val(meta), path(enrichment, stageAs: 'enrichment/*'), path(targets, stageAs: 'targets/*'), path(alignment), path(pileup), path(modkit_version), path(pileup_policy)
     tuple path(reference), path(cpgs)
     tuple val(ref_meta), path(fasta), path(fai)
     val panel_rows
@@ -83,6 +85,7 @@ process QC_EXT_METHYLATION {
         [row.panel_id, row.assembly, row.model_name, row.model_version, "panels/${row.bed_name}"].join('\t')
     }).join('\n')
     def versionPath = modkit_version ? qcPy(modkit_version) : 'None'
+    def policy = pileup_policy ? "--pileup-policy ${qcQuote(pileup_policy)}" : ''
     """
     cat > panels.tsv <<'QC_PANELS'
     ${manifest}
@@ -90,7 +93,7 @@ process QC_EXT_METHYLATION {
     ${qcQuote(qcPythonPath(task.ext.qc_python))} "\$(command -v extended_qc.py)" methylation --alignment ${qcQuote(alignment)} --reference ${qcQuote(reference)} \\
         --cpgs ${qcQuote(cpgs)} --fasta ${qcQuote(fasta)} --bedmethyl ${qcQuote(pileup)} \\
         --enrichment ${qcQuote(enrichment)} --targets ${qcQuote(targets)} --assembly ${qcQuote(assembly)} \\
-        --panel-manifest panels.tsv --output methylation.json
+        --panel-manifest panels.tsv ${policy} --output methylation.json
     ${qcQuote(qcPythonPath(task.ext.qc_python))} - <<'PY'
     import json
     from pathlib import Path

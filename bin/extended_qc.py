@@ -18,7 +18,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('command', choices=['reference', 'alignment', 'methylation', 'assemble', 'preprocessing', 'report', 'attach-report', 'run-summary'])
     p.add_argument('--fragment')
-    for key in ('bam', 'fasta', 'reference', 'cpgs', 'enrichment', 'targets', 'alignment', 'methylation', 'bedmethyl', 'input', 'preprocessing', 'panel_manifest'):
+    for key in ('bam', 'fasta', 'reference', 'cpgs', 'enrichment', 'targets', 'alignment', 'methylation', 'bedmethyl', 'input', 'preprocessing', 'panel_manifest', 'pileup_policy'):
         p.add_argument('--' + key.replace('_', '-'))
     p.add_argument('--sample')
     p.add_argument('--assembly', default='hg38')
@@ -56,7 +56,8 @@ def main():
             write_json(a.output, dict(status=status, scopes={}, features=features))
         else:
             supported = [code for code in ('m', 'h') if aln['modifications'].get('mapped_' + code)]
-            result = collect(a.bedmethyl, ref, a.cpgs, a.enrichment, a.targets, supported, panel_data)
+            result = collect(a.bedmethyl, ref, a.cpgs, a.enrichment, a.targets, supported, panel_data,
+                             load(a.pileup_policy) if a.pileup_policy else None)
             result['status'] = status
             write_json(a.output, result)
     elif a.command == 'preprocessing':

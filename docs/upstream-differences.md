@@ -33,6 +33,23 @@ The parent already provides Dorado basecalling and demultiplexing, minimap2 mapp
 - Legacy Classy's missing OPTiC assets are not made available by the separate blood execution. Its disabled output declaration has been removed; the generic parser retains support for operator-supplied compatible images.
 - Runtime reference checks establish required paths and selected versions. The bundled development review mapping allows unpinned assets; it is not a fully checksum-locked clinical reference release.
 
+## Fork-specific alterations after the initial release cleanup
+
+- **2026-12-06 — default methylation depth cap:** the independent genome-wide
+  QC pileup now uses `--high-depth --max-depth 60000`. The pinned modkit 0.6.1
+  optimized processor can saturate coverage and component counters at 65,535,
+  yielding inconsistent combined-strand bedMethyl counts at extreme depth.
+  The new default limits accumulated observations per combined CpG in processing
+  order; it is not uniform random sampling. Counts/fractions above the cap can
+  change. Alignment and coverage QC continue to measure the full mapping BAM.
+- The producer writes a policy sidecar, which is passed to methylation aggregation
+  and embedded in the final QC provenance. High-depth warnings now describe the
+  enabled cap. Strict bedMethyl consistency validation is retained.
+- Synthetic execution of the official modkit 0.6.1 Linux binary reproduced the
+  uncapped failure at 70,000 observations and produced consistent 60,000-capped
+  output. Rows at 10,000 and 59,999 observations matched the uncapped output
+  exactly in the tested fixtures. See [QC definitions](extended-qc.md) for scope.
+
 ## Release-tree cleanup and code audit
 
 Repository-owned tests, snapshots, synthetic fixtures, test profiles and nf-test configuration are excluded from the tracked release tree. They remain recoverable from commit `903c34c` and local ignored copies. Tests within pinned external submodules remain upstream-owned. Test-dependent and upstream-only automation, generated report previews, benchmark artifacts, development plans, editor scaffolding and obsolete audit narratives have been removed. Operator documentation, licences, source provenance, module metadata, container build recipes, deployment configuration, inherited agent/Claude specifications and content checks remain.

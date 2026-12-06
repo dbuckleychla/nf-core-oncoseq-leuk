@@ -39,7 +39,7 @@ def panels(manifest, fasta, lengths, assembly):
     return result
 
 
-def collect(bed, reference, cpgs, enrichment, targets, supported, feature_panels=()):
+def collect(bed, reference, cpgs, enrichment, targets, supported, feature_panels=(), pileup_policy=None):
     es, ts = indexes(read_bed(enrichment, reference['lengths'])), indexes(read_bed(targets, reference['lengths']))
     empty = Regions([])
 
@@ -115,8 +115,15 @@ def collect(bed, reference, cpgs, enrichment, targets, supported, feature_panels
         size = len(panel['features'])
         hist[0] += size - sum(hist.values())
         features.append(dict(**{k: v for k, v in panel.items() if k != 'features'}, size=size, depth=dict(hist)))
-    return dict(status=state(), scopes=metrics, features=features,
-                filtering=dict(percentile=.1, seed=None, sampled_reads=10042, max_depth=None,
-                               sampling_method='indexed_even_by_count', high_depth=False,
-                               policy='Pinned modkit primary-alignment policy; not MAPQ20 coverage',
-                               thresholds_status='threshold_values_unavailable'))
+    filtering = dict(percentile=.1, seed=None, sampled_reads=10042, max_depth=None,
+                     sampling_method='indexed_even_by_count', high_depth=False,
+                     policy='Pinned modkit primary-alignment policy; not MAPQ20 coverage',
+                     thresholds_status='threshold_values_unavailable')
+    if pileup_policy is not None:
+        maximum = pileup_policy.get('max_depth')
+        if (pileup_policy.get('high_depth') is not True or type(maximum) is not int or not 1 <= maximum <= 65535
+                or pileup_policy.get('depth_cap_selection') != 'processing_order'
+                or pileup_policy.get('depth_cap_scope') != 'combined_CpG_observations'):
+            raise ValueError('Invalid modkit high-depth policy')
+        filtering.update(pileup_policy)
+    return dict(status=state(), scopes=metrics, features=features, filtering=filtering)

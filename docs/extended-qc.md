@@ -49,6 +49,26 @@ Fractions in JSON/TSV use `[0,1]`; report tables display percentages. JSON null 
 
 The genome-wide CpG bedMethyl is also published as `methylation/<sample>.genomewide.cpg.bedmethyl.gz` when methylation QC runs successfully. This BGZF file contains the independent full-BAM modkit pileup, with separate 5mC and 5hmC calls and combined strands. No target BED restricts its coordinates. It contains observed CpGs across the reference genome; unobserved reference CpGs are included in aggregate coverage denominators rather than emitted as synthetic bedMethyl rows. It is independent of Classy's model-specific preprocessing and is not described as the exact classifier input. Disabled/unavailable methylation emits no bedMethyl file.
 
+The independent pileup defaults to `--high-depth --max-depth 60000`. This avoids
+modkit 0.6.1's saturating 16-bit counters in extreme-depth, strand-combined
+output. The cap applies to accumulated observations at each combined CpG,
+including filtered/no-call observations; valid modification coverage can be
+lower than 60,000. Additional observations are skipped in processing order,
+not selected as a uniform random sample. Above the cap, methylation counts and
+fractions may differ from an uncapped pileup. The full mapping BAM remains the
+input, and alignment/read/coverage QC uses its full depth.
+
+Below the cap, observations are retained. A synthetic modkit 0.6.1 comparison
+with both read orientations found identical bedMethyl rows at 10,000 and
+59,999 observations, and consistent capped counts at 70,000. This is regression
+evidence for those fixtures, not a universal guarantee of byte-identical
+output from the different processor. QC provenance records `high_depth=true`,
+`max_depth=60000`, `depth_cap_selection=processing_order` and the combined-CpG
+scope from the pileup's policy sidecar. The 10,042-read threshold-estimation
+sample and 0.1 filter percentile remain the configured threshold policy.
+`modkit.policy.json` stays in work storage; its contents are embedded in the
+published QC metrics. Consistency checks remain strict.
+
 The genome-wide bedMethyl is an explicitly requested final methylation deliverable. Classifier-specific locus pileups, indexes, normalized references, logs, report fragments, and other intermediates remain in work storage. Report plots are embedded inline in the existing final reports. Existing native output files are retained. With QC enabled, final native HTML publication is routed through an additional report finalization task; QC-only fragments never enter the published native report source directory.
 
 The additional scans and independent pileup add I/O and compute cost. Native Classy continues to perform its own processing. New BAM readers follow the existing isolated-worker policy.
