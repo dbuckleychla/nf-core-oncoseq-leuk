@@ -66,10 +66,10 @@ workflow EXTENDED_QC {
         absent: true
     }
     QC_EXT_MODKIT_PILEUP(eligible.ready, ref, code)
-    def pileups = QC_EXT_MODKIT_PILEUP.out.pileup.mix(eligible.absent.map { meta, _bam, _index, _enrichment, _targets, _alignment -> tuple(meta, [], []) })
+    def pileups = QC_EXT_MODKIT_PILEUP.out.pileup.mix(eligible.absent.map { meta, _bam, _index, _enrichment, _targets, _alignment -> tuple(meta, [], [], []) })
     def methylation = QC_EXT_ALIGNMENT.out.alignment.map { meta, _bam, _index, enrichment, targets, alignment -> tuple(meta.id, meta, enrichment, targets, alignment) }
-        .join(pileups.map { meta, pileup, version -> tuple(meta.id, pileup, version) })
-        .map { _id, meta, enrichment, targets, alignment, pileup, version -> tuple(meta, enrichment, targets, alignment, pileup, version) }
+        .join(pileups.map { meta, pileup, version, policy -> tuple(meta.id, pileup, version, policy) })
+        .map { _id, meta, enrichment, targets, alignment, pileup, version, policy -> tuple(meta, enrichment, targets, alignment, pileup, version, policy) }
     QC_EXT_METHYLATION(methylation, QC_EXT_REFERENCE.out.summary, ref, channel.value(panels), channel.value(panelPaths), channel.value(assembly), code)
     QC_EXT_PREPROCESSING(preprocessing.groupTuple().map { scope, stageFiles -> tuple(scope, stageFiles.flatten()) }, code)
     def stages = QC_EXT_PREPROCESSING.out.metrics.map { _scope, json ->
