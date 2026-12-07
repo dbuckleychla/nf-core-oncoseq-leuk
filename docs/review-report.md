@@ -11,6 +11,27 @@ consolidates compatible fusion breakpoints and provides coverage and classifier
 views. It preserves native results. Caller agreement and COSMIC membership do
 not establish somatic origin or pathogenicity.
 
+## Classification model evidence
+
+In the Classification tab, **Model evidence** shows the native hierarchy path,
+per-level scores and available cutoffs, supported call, model version and target
+coverage. ALMA3 retains resolved, implied and unresolved path statuses; OPTiC
+shows its native descent and cutoff results separately from leaf predictions.
+MARLIN and Lamprey show the leading class's hierarchy without assigning leaf
+scores to unscored ancestors.
+
+The hierarchy-level selector exposes ranked predictions with search, sorting
+and pagination, including alternatives beyond the combined summary's top five.
+ALMA3 reporting scores, raw probabilities and score kinds remain distinct.
+Missing scores, cutoffs and native decisions stay explicit; the report does not
+infer them or change a model's accepted call. **Complete source evidence** retains
+the underlying report data. Models with no supported result remain marked as
+unavailable or disabled even when native scores exist.
+
+Existing reports can be regenerated from their private `review.json` and
+adjacent `classification.native.json` using `bin/review_report.py render`.
+Re-rendering updates presentation without re-running the classifiers.
+
 ## Run on AWS Batch
 
 Use the existing CHLA_CPM preset and Terraform-generated configuration.
@@ -318,6 +339,17 @@ orientation, with both breakpoints within `--review_fusion_distance` bases
 (default 100). Ambiguous matches and transitive chains remain separate. Native
 sample aliases are preserved and mapped explicitly. Selected fusion candidates
 require at least three supporting reads and applicable native filters.
+
+The Fusions tab initially groups selected candidates by **Gene pair**, showing
+qualifying callers, distinct caller count, breakpoint-event count, event types
+and each caller's support values. Read counts are not summed. This presentation
+groups gene symbols without assuming a 5′/3′ order, and it can include different
+rearrangements involving the same pair. Only callers with qualifying evidence
+for that pair enter the gene-pair caller count. **Evidence** exposes the native
+coordinates and individual events; plots remain attached to those events.
+Choose **Breakpoint event** to see the original detailed table. The separate
+breakpoint consensus count continues to use the strict distance and orientation
+rules above; gene-pair grouping does not alter calls or merge plot coordinates.
 
 The implementation is tested with synthetic references and native record
 fixtures. Production acceptance requires the staged reference manifest and
