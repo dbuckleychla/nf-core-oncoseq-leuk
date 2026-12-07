@@ -31,6 +31,9 @@ unavailable or disabled even when native scores exist.
 Existing reports can be regenerated from their private `review.json` and
 adjacent `classification.native.json` using `bin/review_report.py render`.
 Re-rendering updates presentation without re-running the classifiers.
+Local re-rendering also loads an adjacent `figures/figures.json` automatically,
+retaining the existing event-specific fusion plots. Use `--figures` if that
+manifest is stored in a different directory.
 
 ## Run on AWS Batch
 

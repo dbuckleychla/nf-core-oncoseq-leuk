@@ -52,6 +52,8 @@ def render(input, output, template, figures=None, results_root=None):
     from presentation import enrich
     enrich(data, source.parent, results_root)
     assets = list(data.get('figures', []))
+    if figures is None and (source.parent / 'figures' / 'figures.json').is_file():
+        figures = source.parent / 'figures'
     if figures:
         root = Path(figures)
         manifest = root / 'figures.json'
