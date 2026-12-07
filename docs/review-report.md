@@ -383,6 +383,23 @@ Archived synthetic benchmarks at commit `903c34c` showed clustered-case gains an
 
 ## Resume and input ordering
 
+Use `-resume` with the same launch/cache location, work directory, input files,
+profiles and analytical parameters to reuse completed analysis tasks. Published
+summary HTML explicitly overwrites its existing paths, including when resumed
+tasks are loaded from cache.
+If other workflows have been launched from the same directory, use
+`nextflow log` on the original launch machine and pass `-resume <run-name-or-session-id>`
+for the intended run. `--run_id` names result/work prefixes; it does not select
+the Nextflow cache session. Keep `ONCOSEQ_WORK_PREFIX` and
+`ONCOSEQ_RESULTS_PREFIX` unchanged when resuming the AWS profile.
+
+Review Python code currently uses a shared digest across preparation, review
+VEP, completion, figure generation, rendering and provenance attachment. A code
+update can therefore rerun that whole review branch. A template-only change
+normally reruns rendering and provenance attachment. For a presentation-only
+refresh from stored review JSON and figures, use the local `render` command
+above; this avoids annotation and figure regeneration.
+
 Review artifacts are ordered canonically by kind and source URI before task
 submission. This prevents asynchronous upstream arrival order from changing
 the preparation manifest and its task hash on resume. Adopting the ordering
