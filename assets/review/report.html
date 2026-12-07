@@ -142,7 +142,8 @@
         flex-wrap: wrap;
         margin: 12px 0;
       }
-      input {
+      input,
+      .controls select {
         background: var(--surface);
         color: var(--ink);
         padding: 7px 10px;
@@ -153,6 +154,14 @@
       .table-scroll {
         overflow-x: auto;
         max-width: 100%;
+      }
+      .table-children > td {
+        padding: 16px 12px 16px 24px;
+        border-left: 3px solid var(--line);
+        background: var(--surface);
+      }
+      .row-expand {
+        white-space: nowrap;
       }
       table {
         border-collapse: collapse;
@@ -834,6 +843,31 @@
             ]);
             content.append(transcripts);
           }
+        } else if (value.fusion_group) {
+          document.getElementById("dialog-title").textContent = value.pair.join("::") + " · Gene-pair evidence";
+          content.append(
+            el(
+              "p",
+              "Qualifying evidence for this gene pair, with each caller's native coordinates and read support. Gene-pair agreement can include different rearrangements.",
+              "muted",
+            ),
+          );
+          table(
+            content,
+            value.candidates,
+            [
+              { label: "Caller", value: (r) => r.caller },
+              { label: "Event type", value: (r) => r.native_type },
+              { label: "Native locus 1", value: (r) => r.chrom + ":" + r.pos },
+              { label: "Native locus 2", value: (r) => r.partner.chrom + ":" + r.partner.pos },
+              { label: "Support", value: (r) => r.support },
+              { label: "Filter", value: (r) => (r.filter || ["Native semantics"]).join("; ") },
+              { label: "Coordinates", value: (r) => r.coordinate_convention },
+            ],
+            "gene-pair evidence",
+          );
+          content.append(el("h3", "Individual breakpoint events"));
+          table(content, value.events, fusionCols, "breakpoint events");
         } else if (value.evidence && value.callers) {
           table(
             content,
@@ -852,6 +886,157 @@
         }
         const detail = el("details");
         detail.append(el("summary", "Complete source evidence"), el("pre", JSON.stringify(value, null, 2)));
+        content.append(detail);
+        document.getElementById("evidence").showModal();
+      }
+      function classifierTable(parent, rows, columns) {
+        const wrap = el("div", undefined, "table-scroll"),
+          t = el("table"),
+          head = el("thead"),
+          header = el("tr"),
+          body = el("tbody");
+        for (const column of columns) header.append(el("th", column.label));
+        head.append(header);
+        for (const row of rows) {
+          const tr = el("tr");
+          for (const column of columns) tr.append(el("td", fmt(column.value(row))));
+          body.append(tr);
+        }
+        t.append(head, body);
+        wrap.append(t);
+        parent.append(wrap);
+      }
+      function classifierDecision(value, yes, no) {
+        return value === true ? yes : value === false ? no : "Not reported";
+      }
+      function showClassifierEvidence(c) {
+        const content = document.getElementById("dialog-content");
+        content.replaceChildren();
+        document.getElementById("dialog-title").textContent = (c.display_name || c.name) + " · Model evidence";
+        const coverage = c.target_coverage || {};
+        const summary = [
+          ["Report status", c.status],
+          ["Leading displayed class", c.label],
+          ["Model version", c.model_version],
+          ["Observed targets", coverage.observed_target_count],
+          ["Observed target fraction", coverage.observed_target_fraction],
+          ["Observed model features", coverage.observed_feature_count],
+          ["Total model features", coverage.model_feature_count],
+        ];
+        if ("native_call" in c) summary.splice(2, 0, ["Native emitted call", c.native_call || "No supported call"]);
+        for (const [key, label] of [
+          ["native_status", "Native status"],
+          ["native_level", "Supported depth"],
+          ["native_score", "Supported call score"],
+          ["decision_rule", "Native decision rule"],
+        ])
+          if (c[key] !== undefined && c[key] !== null) summary.push([label, c[key]]);
+        const metadata = el("details");
+        metadata.append(el("summary", "Model and target coverage"));
+        classifierTable(metadata, summary, [
+          { label: "Evidence", value: (r) => r[0] },
+          { label: "Value", value: (r) => r[1] },
+        ]);
+        const callLabel =
+          "native_call" in c
+            ? "Native call: " + (c.native_call || "No supported call")
+            : "Leading class: " + (c.label || "Not available");
+        content.append(
+          el("p", callLabel),
+          el(
+            "p",
+            "Report status: " + c.status + (c.native_status ? " · Native status: " + c.native_status : ""),
+            "muted",
+          ),
+          metadata,
+        );
+        if (c.reason) content.append(el("p", c.reason, "muted"));
+        if (c.approximation)
+          content.append(
+            el("p", "Research use only. ALMA3.1 native approximation: numerical parity is not established.", "muted"),
+          );
+        if (c.status !== "completed")
+          content.append(
+            el(
+              "p",
+              "Any emitted predictions below are source evidence; this model has no supported result in this report.",
+              "muted",
+            ),
+          );
+        if (c.evidence_note) content.append(el("p", c.evidence_note, "muted"));
+        if (c.hierarchy?.length) {
+          content.append(
+            el("h3", ["alma3", "optic"].includes(c.name) ? "Native decision path" : "Leading class hierarchy"),
+          );
+          classifierTable(content, c.hierarchy, [
+            { label: "Level / depth", value: (r) => r.level },
+            { label: "Prediction", value: (r) => r.label },
+            { label: "Score", value: (r) => r.score },
+            { label: "Cutoff", value: (r) => r.cutoff },
+            {
+              label: "Native status",
+              value: (r) => r.status || classifierDecision(r.passed_cutoff, "Cutoff met", "Cutoff not met"),
+            },
+          ]);
+        } else content.append(el("p", "No hierarchy path was emitted for this model.", "muted"));
+        for (const alert of c.native_alerts || [])
+          content.append(el("p", typeof alert === "string" ? alert : alert.note || JSON.stringify(alert), "muted"));
+        const groups = c.prediction_groups?.length
+          ? c.prediction_groups
+          : c.scores?.length
+            ? [{ level: "class", rows: c.scores }]
+            : [];
+        if (groups.length) {
+          content.append(el("h3", "Ranked predictions"));
+          const controls = el("div", undefined, "controls"),
+            label = el("label", "Hierarchy level "),
+            select = el("select"),
+            predictions = el("div");
+          select.setAttribute("aria-label", "Prediction hierarchy level");
+          groups.forEach((group, index) => {
+            const option = el("option", group.level + " · " + group.rows.length + " predictions");
+            option.value = String(index);
+            select.append(option);
+          });
+          label.append(select);
+          controls.append(label);
+          content.append(controls, predictions);
+          const draw = () => {
+            predictions.replaceChildren();
+            const group = groups[Number(select.value)],
+              columns = [
+                { label: "Rank", value: (r) => r.rank },
+                { label: "Prediction", value: (r) => r.label },
+                { label: c.name === "alma3" ? "Reporting score" : "Score", value: (r) => r.score },
+              ];
+            if (group.rows.some((r) => "raw_score" in r))
+              columns.push({ label: "Raw probability", value: (r) => r.raw_score });
+            if (group.rows.some((r) => r.score_kind)) columns.push({ label: "Score kind", value: (r) => r.score_kind });
+            columns.push({ label: "Cutoff", value: (r) => r.cutoff });
+            if (group.rows.some((r) => typeof r.passed_cutoff === "boolean"))
+              columns.push({
+                label: "Native cutoff result",
+                value: (r) => classifierDecision(r.passed_cutoff, "Met", "Not met"),
+              });
+            if (group.rows.some((r) => typeof r.accepted_call === "boolean"))
+              columns.push({
+                label: "Native accepted call",
+                value: (r) => classifierDecision(r.accepted_call, "Yes", "No"),
+              });
+            if (group.rows.some((r) => r.path)) columns.push({ label: "Class path", value: (r) => r.path });
+            table(
+              predictions,
+              group.rows.map((r, i) => ({ ...r, rank: i + 1 })),
+              columns,
+              group.level + " predictions",
+            );
+          };
+          select.value = String(groups.length - 1);
+          select.onchange = draw;
+          draw();
+        } else content.append(el("p", "No ranked predictions were emitted for this model.", "muted"));
+        const detail = el("details");
+        detail.append(el("summary", "Complete source evidence"), el("pre", JSON.stringify(c, null, 2)));
         content.append(detail);
         document.getElementById("evidence").showModal();
       }
@@ -886,7 +1071,7 @@
         };
         return rule === "ALL" ? selected.every(matches) : selected.some(matches);
       }
-      function table(parent, rows, columns, title) {
+      function table(parent, rows, columns, title, hierarchy = {}) {
         const box = el("div");
         const controls = el("div", undefined, "controls");
         const search = el("input");
@@ -981,6 +1166,7 @@
         let page = 0,
           sort = -1,
           direction = 1;
+        const expanded = new Set();
         columns.forEach((c, i) => {
           const th = el("th", undefined, c.className);
           if (c.value) {
@@ -1038,9 +1224,20 @@
           for (const r of selected.slice(page * 25, (page + 1) * 25)) {
             const row = el("tr");
             if (callerOptions) row.dataset.variantKey = JSON.stringify(r.coordinates);
-            for (const c of columns) {
+            for (const [columnIndex, c] of columns.entries()) {
               const cell = el("td", undefined, c.className);
-              if (c.figure) {
+              if (hierarchy.children && columnIndex === (hierarchy.expandColumn || 0)) {
+                const open = expanded.has(r),
+                  button = el("button", (open ? "▼ " : "▶ ") + fmt(c.value(r)), "row-expand");
+                button.setAttribute("aria-expanded", String(open));
+                button.setAttribute("aria-label", (open ? "Collapse " : "Expand ") + fmt(c.value(r)));
+                button.onclick = () => {
+                  if (expanded.has(r)) expanded.delete(r);
+                  else expanded.add(r);
+                  draw();
+                };
+                cell.append(button);
+              } else if (c.figure) {
                 const figure = data.figures.find((f) => f.event_id === r.id);
                 if (figure) {
                   const b = el("button", "Plot");
@@ -1060,6 +1257,15 @@
               row.append(cell);
             }
             body.append(row);
+            if (hierarchy.children && expanded.has(r)) {
+              const children = el("tr", undefined, "table-children"),
+                cell = el("td");
+              cell.colSpan = columns.length;
+              cell.append(el("h4", hierarchy.title));
+              table(cell, hierarchy.children(r), hierarchy.columns, hierarchy.title, hierarchy.childHierarchy);
+              children.append(cell);
+              body.append(children);
+            }
           }
           count.textContent = `${selected.length ? Math.min(page * 25 + 1, selected.length) : 0}-${Math.min((page + 1) * 25, selected.length)} of ${selected.length} / ${rows.length} total`;
           prev.disabled = page === 0;
@@ -1074,13 +1280,52 @@
         }
         draw();
       }
+      function groupFusionCandidates(events) {
+        const groups = new Map();
+        for (const event of events) {
+          if (!event.selected) continue;
+          for (const candidate of event.selection || []) {
+            if (!Array.isArray(candidate.pair) || candidate.pair.length !== 2) continue;
+            const pair = [...candidate.pair].sort(),
+              key = JSON.stringify(pair);
+            if (!groups.has(key)) groups.set(key, { fusion_group: true, pair, candidates: [], events: [] });
+            const group = groups.get(key);
+            group.candidates.push(candidate);
+            if (!group.events.includes(event)) group.events.push(event);
+          }
+        }
+        return [...groups.values()]
+          .map((group) => ({
+            ...group,
+            callers: [...new Set(group.candidates.map((r) => r.caller))].sort(),
+          }))
+          .sort((a, b) => b.callers.length - a.callers.length || a.pair.join("::").localeCompare(b.pair.join("::")));
+      }
+      function nativeFusionPlots(pair, figures, sample) {
+        return figures.filter((figure) => {
+          if (figure.category !== "fusions" || figure.event_id) return false;
+          let name = String(figure.name || figure.path || "")
+            .split(/[\\/]/)
+            .pop();
+          if (sample && name.includes(sample + "_"))
+            name = name
+              .split(sample + "_")
+              .slice(1)
+              .join(sample + "_");
+          return pair.every((gene) => {
+            const escaped = gene.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            return new RegExp("(^|[^A-Za-z0-9])" + escaped + "($|[^A-Za-z0-9])").test(name);
+          });
+        });
+      }
       const small = data.small_variants?.records || [],
         events = data.structural_events || [],
-        selected = events.filter((e) => e.selected);
+        selected = events.filter((e) => e.selected),
+        fusionGroups = groupFusionCandidates(selected);
       const cards = el("div", undefined, "cards");
       for (const [label, value] of [
         ["Selected small variants", small.length],
-        ["Fusion / gene-pair candidates", selected.length],
+        ["Fusion / gene-pair candidates", fusionGroups.length],
         ["Junctions found by multiple callers", selected.filter((e) => e.consensus).length],
         ["Reference assembly", data.assembly],
       ]) {
@@ -1255,7 +1500,7 @@
           box.append(bar);
         }
         const b = el("button", "Model evidence");
-        b.onclick = () => showEvidence(c.name, c);
+        b.onclick = () => showClassifierEvidence(c);
         box.append(b);
         (defaultClassifiers.has(c.name.split(":")[0]) ? cc : additionalCards).append(box);
       }
@@ -1294,16 +1539,115 @@
         { label: "Plot", figure: true },
         { label: "Details", detail: true },
       ];
-      table(
-        panel(
-          sections.fusions,
-          "Likely fusion candidates",
-          "Known gene pairs with at least three supporting reads and passing caller filters. Support is shown separately for each caller.",
-        ),
-        selected,
-        fusionCols,
-        "fusion candidates",
+      const fusionCallerCols = [
+        { label: "Caller", value: (r) => r.caller },
+        { label: "Native locus 1", value: (r) => r.chrom + ":" + r.pos },
+        { label: "Native locus 2", value: (r) => r.partner.chrom + ":" + r.partner.pos },
+        { label: "Support", value: (r) => r.native_support },
+        { label: "Filter", value: (r) => (r.filter || ["Native semantics"]).join("; ") },
+        { label: "Coordinates", value: (r) => r.coordinate_convention },
+        { label: "Details", detail: true },
+      ];
+      const fusionPanel = panel(
+        sections.fusions,
+        "Likely fusion candidates",
+        "Expand a gene pair to show its breakpoint events and Plot buttons. Expand an event to show each caller's native coordinates and support. Candidates require at least three supporting reads and passing caller filters.",
       );
+      fusionPanel.append(
+        el(
+          "p",
+          "Breakpoint consensus requires compatible event type and orientation, with both ends within " +
+            fmt(data.fusion_distance) +
+            " bases. Gene-pair agreement may span different breakpoints. Event Plot buttons show individual events; Native plot buttons show the original gene-pair figures.",
+          "muted",
+        ),
+      );
+      const fusionControls = el("div", undefined, "controls"),
+        fusionLabel = el("label", "Group candidates by "),
+        fusionView = el("select"),
+        fusionTable = el("div");
+      fusionView.setAttribute("aria-label", "Fusion candidate grouping");
+      for (const [value, text] of [
+        ["pair", "Gene pair"],
+        ["breakpoint", "Breakpoint event"],
+      ]) {
+        const option = el("option", text);
+        option.value = value;
+        fusionView.append(option);
+      }
+      fusionLabel.append(fusionView);
+      fusionControls.append(fusionLabel);
+      fusionPanel.append(fusionControls, fusionTable);
+      const drawFusions = () => {
+        fusionTable.replaceChildren();
+        if (fusionView.value === "breakpoint") table(fusionTable, selected, fusionCols, "fusion candidates");
+        else
+          table(
+            fusionTable,
+            fusionGroups,
+            [
+              { label: "Gene pair", value: (r) => r.pair.join("::") },
+              { label: "Qualifying callers", value: (r) => r.callers.join(", ") },
+              { label: "Caller count", value: (r) => r.callers.length },
+              { label: "Breakpoint events", value: (r) => r.events.length },
+              {
+                label: "Event types",
+                value: (r) => [...new Set(r.candidates.map((c) => c.native_type || "Junction"))].join(", "),
+              },
+              {
+                label: "Support by caller",
+                value: (r) =>
+                  r.callers
+                    .map(
+                      (caller) =>
+                        caller +
+                        ": " +
+                        [...new Set(r.candidates.filter((c) => c.caller === caller).map((c) => c.support))]
+                          .sort((a, b) => b - a)
+                          .map(fmt)
+                          .join(", "),
+                    )
+                    .join("; "),
+              },
+              {
+                label: "Breakpoint consensus",
+                value: (r) => r.events.filter((e) => e.consensus).length + " of " + r.events.length + " events",
+              },
+              {
+                label: "Native plots",
+                value: (r) => nativeFusionPlots(r.pair, data.figures, data.sample).length,
+                render: (r) => {
+                  const box = el("div"),
+                    plots = nativeFusionPlots(r.pair, data.figures, data.sample);
+                  plots.forEach((figure, index) => {
+                    const button = el("button", "Native plot " + (index + 1));
+                    button.title = "Native gene-pair figure; breakpoint-event identity was not recorded";
+                    button.onclick = () => zoom(figure);
+                    box.append(button);
+                  });
+                  if (!plots.length) box.textContent = "Not available";
+                  return box;
+                },
+              },
+              { label: "Details", detail: true },
+            ],
+            "fusion gene pairs",
+            {
+              children: (r) => r.events,
+              columns: fusionCols,
+              title: "Breakpoint events",
+              childHierarchy: {
+                expandColumn: 1,
+                children: (r) => r.evidence,
+                columns: fusionCallerCols,
+                title: "Native caller evidence",
+              },
+            },
+          );
+      };
+      fusionView.value = "pair";
+      fusionView.onchange = drawFusions;
+      drawFusions();
       table(
         panel(
           sections.fusions,

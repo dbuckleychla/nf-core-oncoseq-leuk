@@ -1,6 +1,7 @@
 """Adapt Classy blood reports without changing scores or native decisions."""
 import math
 from collections import defaultdict
+from classifier_evidence import evidence
 
 LABELS = {'marlin': 'MARLIN', 'lamprey': 'Lamprey', 'alma3': 'ALMA3.1 (native approximation)', 'optic': 'OPTiC'}
 
@@ -67,5 +68,5 @@ def classifiers(data):
                            scores=scores, interpretation='Native classification score', model=model.get('model_label'),
                            model_version=model.get('model_version'), model_version_source=model.get('model_version_source'),
                            target_coverage=coverage, native_report=model,
-                           approximation=key == 'alma3'))
+                           approximation=key == 'alma3', **evidence(key, model, top)))
     return result
