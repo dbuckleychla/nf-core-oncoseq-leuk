@@ -1301,6 +1301,23 @@
           }))
           .sort((a, b) => b.callers.length - a.callers.length || a.pair.join("::").localeCompare(b.pair.join("::")));
       }
+      function nativeFusionPlots(pair, figures, sample) {
+        return figures.filter((figure) => {
+          if (figure.category !== "fusions" || figure.event_id) return false;
+          let name = String(figure.name || figure.path || "")
+            .split(/[\\/]/)
+            .pop();
+          if (sample && name.includes(sample + "_"))
+            name = name
+              .split(sample + "_")
+              .slice(1)
+              .join(sample + "_");
+          return pair.every((gene) => {
+            const escaped = gene.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            return new RegExp("(^|[^A-Za-z0-9])" + escaped + "($|[^A-Za-z0-9])").test(name);
+          });
+        });
+      }
       const small = data.small_variants?.records || [],
         events = data.structural_events || [],
         selected = events.filter((e) => e.selected),
@@ -1541,7 +1558,7 @@
           "p",
           "Breakpoint consensus requires compatible event type and orientation, with both ends within " +
             fmt(data.fusion_distance) +
-            " bases. Gene-pair agreement may span different breakpoints; plots show individual events.",
+            " bases. Gene-pair agreement may span different breakpoints. Event Plot buttons show individual events; Native plot buttons show the original gene-pair figures.",
           "muted",
         ),
       );
@@ -1595,6 +1612,22 @@
               {
                 label: "Breakpoint consensus",
                 value: (r) => r.events.filter((e) => e.consensus).length + " of " + r.events.length + " events",
+              },
+              {
+                label: "Native plots",
+                value: (r) => nativeFusionPlots(r.pair, data.figures, data.sample).length,
+                render: (r) => {
+                  const box = el("div"),
+                    plots = nativeFusionPlots(r.pair, data.figures, data.sample);
+                  plots.forEach((figure, index) => {
+                    const button = el("button", "Native plot " + (index + 1));
+                    button.title = "Native gene-pair figure; breakpoint-event identity was not recorded";
+                    button.onclick = () => zoom(figure);
+                    box.append(button);
+                  });
+                  if (!plots.length) box.textContent = "Not available";
+                  return box;
+                },
               },
               { label: "Details", detail: true },
             ],

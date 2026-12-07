@@ -354,6 +354,10 @@ Expand a gene-pair row to show its breakpoint events directly beneath it, with
 an individual **Plot** button wherever a plot was generated. Expand an event
 to show native caller coordinates, support, filters and source evidence. Each
 level has its own search and sorting controls.
+Native fusion figures without an event ID appear in the gene-pair row when
+their filename contains both complete gene symbols. These **Native plot**
+buttons provide access to the original figure without assigning it to a
+specific breakpoint event. Other native figures remain in the fusion gallery.
 
 The implementation is tested with synthetic references and native record
 fixtures. Production acceptance requires the staged reference manifest and
