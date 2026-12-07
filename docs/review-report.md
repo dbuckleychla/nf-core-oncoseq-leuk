@@ -350,6 +350,10 @@ coordinates and individual events; plots remain attached to those events.
 Choose **Breakpoint event** to see the original detailed table. The separate
 breakpoint consensus count continues to use the strict distance and orientation
 rules above; gene-pair grouping does not alter calls or merge plot coordinates.
+Expand a gene-pair row to show its breakpoint events directly beneath it, with
+an individual **Plot** button wherever a plot was generated. Expand an event
+to show native caller coordinates, support, filters and source evidence. Each
+level has its own search and sorting controls.
 
 The implementation is tested with synthetic references and native record
 fixtures. Production acceptance requires the staged reference manifest and
