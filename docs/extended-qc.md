@@ -4,7 +4,7 @@ Cellular-DNA runs now add regional read-length, coverage, and independent methyl
 
 Coverage breadth includes ≥1×, ≥5×, ≥10×, ≥20×, ≥30×, ≥50×, ≥100×, ≥150× and ≥200× for each region and MAPQ policy. New runs export all thresholds in JSON/TSV metrics. Existing metrics can also render the new columns from their complete, discrete depth histograms; unavailable values remain unavailable.
 
-QC is enabled by default and uses the exact-target BED at `s3://plm-cpm-sandbox-research-usw2/ONT/Oncoseq_refdata/hg38/targets/DARGAN_OCCRA_ALMA_CHLA_wishlist.GENCODE_v50.hg38.bed`. Override it with `--qc_targets_bed` or a per-sample override manifest when using another panel or assembly. The pipeline's enrichment BED still defines enrichment. Removing padding from that BED is not a substitute for supplying the original target intervals.
+QC is enabled by default and uses the exact-target BED at `s3://plm-cpm-sandbox-research-usw2/ONT/Oncoseq_refdata/hg38/targets/DARGAN_OCCRA_ALMA_CHLA_wishlist.GENCODE_v50.DUX4_IGH.hg38.bed`. Override it with `--qc_targets_bed` or a per-sample override manifest when using another panel or assembly. The pipeline's enrichment BED still defines enrichment. Removing padding from that BED is not a substitute for supplying the original target intervals.
 
 ```bash
 nextflow run . -profile clinical \
