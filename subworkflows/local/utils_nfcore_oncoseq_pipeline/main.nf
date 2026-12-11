@@ -54,7 +54,7 @@ workflow PIPELINE_INITIALISATION {
     //
     UTILS_NEXTFLOW_PIPELINE (
         version,
-        true,
+        !(params.help || params.help_full),
         outdir,
         workflow.profile.tokenize(',').intersect(['conda', 'mamba']).size() >= 1
     )
@@ -66,14 +66,26 @@ workflow PIPELINE_INITIALISATION {
         workflow,
         validate_params,
         "${projectDir}/nextflow_schema.json",
-        false,
-        false,
-        false,
+        params.help,
+        params.help_full,
+        params.show_hidden,
         params.before_text ?: "",
         params.after_text ?: "",
         "nextflow run . --input ${input_sheet} --basecall_model ${basecall_model} --ref_cache ${ref_cache} --vep_cache ${vep_cache} --outdir ${outdir}",
         false
     )
+
+    // Retain input checks after help and version have exited.
+    ['basecall_model', 'input', 'outdir'].each { name ->
+        if (params[name] == null) {
+            error("Parameter `${name}` is required but was not specified on the command line, params file, or config")
+        }
+    }
+    ['qc_targets_bed', 'qc_sample_manifest', 'qc_cpg_panels', 'review_references', 'review_panel', 'bed', 'low_fidelity', 'sv_targets', 'fusion_targets', 'sv_exclude', 'snp_exclude', 'pharmcat_genes', 'report_template', 'ubam', 'vep_cache', 'ref_cache', 'dorado_model_cache', 'reference_aux_cache', 'input'].each { name ->
+        if (params[name] != null) {
+            file(params[name], checkIfExists: true)
+        }
+    }
 
     //
     // Check config provided to the pipeline

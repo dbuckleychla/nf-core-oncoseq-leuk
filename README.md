@@ -260,6 +260,10 @@ Shard BAMs, diagnostic intermediates and FASTQ are not published by default. `--
 
 ## Usage
 
+Display parameter help with `nextflow run . --help`, or include all parameter
+groups with `nextflow run . --help_full`. Add `--show_hidden` to include hidden
+parameters. Help does not require analysis inputs or access to reference files.
+
 First, prepare a samplesheet with your input data that looks as follows:
 
 | sample           | input           | purity           | filter           | tumor_type                                                                                                                                       |

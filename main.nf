@@ -68,17 +68,18 @@ workflow NF_CORE_ONCOSEQ {
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 
+// Validate analysis paths and required inputs after the help/version exits.
 params {
 
     clinical: Boolean
     report_review: Boolean = false
     qc_extended: Boolean = true
     qc_methylation: Boolean = true
-    qc_targets_bed: Path? = "s3://plm-cpm-sandbox-research-usw2/ONT/Oncoseq_refdata/hg38/targets/DARGAN_OCCRA_ALMA_CHLA_wishlist.GENCODE_v50.hg38.bed"
-    qc_sample_manifest: Path?
-    qc_cpg_panels: Path?
-    review_references: Path?
-    review_panel: Path = "${projectDir}/assets/reporting/leukemia-v1.tsv"
+    qc_targets_bed: String? = "s3://plm-cpm-sandbox-research-usw2/ONT/Oncoseq_refdata/hg38/targets/DARGAN_OCCRA_ALMA_CHLA_wishlist.GENCODE_v50.hg38.bed"
+    qc_sample_manifest: String?
+    qc_cpg_panels: String?
+    review_references: String?
+    review_panel: String = "${projectDir}/assets/reporting/leukemia-v1.tsv"
     review_fusion_distance: Integer = 100
     publish_fastq: Boolean = false
     publish_ubam: Boolean = true
@@ -101,7 +102,7 @@ params {
     qdnaseq_binsize: Integer = 500
 
     // Bed file used for adaptive mode (default is latest CRA-CHUSJ panel)
-    bed: Path = "${projectDir}/assets/v2.0.1-pre-merge-panel-20kb-pad.bed"
+    bed: String = "${projectDir}/assets/v2.0.1-pre-merge-panel-20kb-pad.bed"
 
     // turn on multiplex basecalling
     demux: Boolean
@@ -130,7 +131,7 @@ params {
     deepsomatic_indel_min_af: Float = 0.05
 
     // Path to text file containing list of genes of low fidelity for adaptive sampling (default is empty list)
-    low_fidelity: Path = "${projectDir}/assets/panel_low_fidelity.txt"
+    low_fidelity: String = "${projectDir}/assets/panel_low_fidelity.txt"
 
     // Padding around region of interest for adaptive sampling
     padding: Integer = 20000
@@ -155,7 +156,7 @@ params {
 
     include_full: Boolean = true
 
-    basecall_model: String
+    basecall_model: String?
     basecall_shards: Integer = 1
 
     // Use number of sequencing hour to activate real time mode
@@ -164,19 +165,19 @@ params {
     subchrom_binsize: Integer = 500
 
     // List of genes to visualize with Figeno (columns GENE and pos)
-    sv_targets: Path = "${projectDir}/assets/sv-list.csv"
+    sv_targets: String = "${projectDir}/assets/sv-list.csv"
 
     // List of important fusions to verify with stellerator
-    fusion_targets: Path = "${projectDir}/assets/fusion-list.txt"
+    fusion_targets: String = "${projectDir}/assets/fusion-list.txt"
 
     // List of genes to exclude from SV analysis (possible artefacts)
-    sv_exclude: Path = "${projectDir}/assets/sv_exclude.txt"
+    sv_exclude: String = "${projectDir}/assets/sv_exclude.txt"
 
     // List of genes to exclude from snp analysis
-    snp_exclude: Path = "${projectDir}/assets/snp_exclude.txt"
+    snp_exclude: String = "${projectDir}/assets/snp_exclude.txt"
 
     // List of pharmacogenes for pharmcat
-    pharmcat_genes: Path?
+    pharmcat_genes: String?
 
     skip_mapping: Boolean
 
@@ -214,16 +215,16 @@ params {
 
     // ---------------------------------------------------------------------------
 
-    report_template: Path = "${projectDir}/assets/templates/report_template.qmd"
+    report_template: String = "${projectDir}/assets/templates/report_template.qmd"
 
     // Placeholder for incomplete ubam, to use basecalling resume, specify path to incomplete ubam in samplesheet
-    ubam: Path = "${projectDir}/assets/NOFILE"
+    ubam: String = "${projectDir}/assets/NOFILE"
 
     // Bin size to use with Delly CNV calling
     delly_bin_size: Integer = 50000
 
     // Optional root directory for Ensembl VEP caches. The selected version and genome assembly are downloaded automatically on the Nextflow launch host when absent; that host must have internet access.
-    vep_cache: Path?
+    vep_cache: String?
 
     // Version of Emsembl to use
     vep_version: Integer = 115
@@ -232,9 +233,9 @@ params {
     filtervep_expression: String = '((IMPACT != LOW and IMPACT != MODIFIER) or CLIN_SIG matches pathogenic) and (gnomADe_AF <= 0.01 or not gnomADe_AF) and not CLIN_SIG matches benign and MANE'
 
     // Path to directory containing reference genome
-    ref_cache: Path?
-    dorado_model_cache: Path?
-    reference_aux_cache: Path?
+    ref_cache: String?
+    dorado_model_cache: String?
+    reference_aux_cache: String?
 
     // Human genome assembly identifier
     genome: String = 'hg38'
@@ -243,10 +244,10 @@ params {
     clair3_gpu: Boolean
 
     // Path to comma-separated file containing information about the samples in the experiment.
-    input: Path
+    input: String?
 
     // The output directory where the results will be saved. You have to use absolute paths to storage on Cloud infrastructure.
-    outdir: String
+    outdir: String?
 
     // Email address for completion summary.
     email: String?
