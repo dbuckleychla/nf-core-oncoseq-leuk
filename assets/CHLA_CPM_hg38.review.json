@@ -12,8 +12,8 @@
             "release": "GRCh38-analysisSet"
         },
         "targets": {
-            "uri": "s3://plm-cpm-sandbox-research-usw2/ONT/Oncoseq_refdata/hg38/targets/DARGAN_OCCRA_ALMA_CHLA_wishlist.GENCODE_v50.hg38.bed",
-            "release": "GENCODE-v50-assay-targets"
+            "uri": "s3://plm-cpm-sandbox-research-usw2/ONT/Oncoseq_refdata/hg38/targets/DARGAN_OCCRA_ALMA_CHLA_wishlist.GENCODE_v50.DUX4_IGH.hg38.bed",
+            "release": "GENCODE-v50-DUX4-IGH-assay-targets"
         },
         "gff": {
             "uri": "s3://plm-cpm-sandbox-research-usw2/ONT/Oncoseq_refdata/hg38/nasvar/GCF_000001405.40_GRCh38.p14_genomic.gff",

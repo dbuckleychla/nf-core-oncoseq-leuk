@@ -20,10 +20,9 @@ aws s3 cp "$SOURCE_REF_ROOT/hg38/fasta/hg38.analysisSet.fa" \
     "$ONCOSEQ_REF_ROOT/hg38/fasta/hg38.analysisSet.fa" --only-show-errors
 aws s3 cp "$SOURCE_REF_ROOT/hg38/fasta/hg38.analysisSet.fa.fai" \
     "$ONCOSEQ_REF_ROOT/hg38/fasta/hg38.analysisSet.fa.fai" --only-show-errors
-aws s3 cp "$SOURCE_REF_ROOT/hg38/targets/DARGAN_OCCRA_ALMA_CHLA_wishlist.GENCODE_v50.hg38.bed" \
-    "$ONCOSEQ_REF_ROOT/hg38/targets/DARGAN_OCCRA_ALMA_CHLA_wishlist.GENCODE_v50.hg38.bed" --only-show-errors
-aws s3 cp "$SOURCE_REF_ROOT/hg38/targets/DARGAN_OCCRA_ALMA_CHLA_wishlist.GENCODE_v50.10000bp-buffer.hg38.bed" \
-    "$ONCOSEQ_REF_ROOT/hg38/targets/DARGAN_OCCRA_ALMA_CHLA_wishlist.GENCODE_v50.10000bp-buffer.hg38.bed" --only-show-errors
+# The current DUX4/IGH target and enrichment BEDs are already staged here.
+aws s3 ls "$ONCOSEQ_REF_ROOT/hg38/targets/DARGAN_OCCRA_ALMA_CHLA_wishlist.GENCODE_v50.DUX4_IGH.hg38.bed"
+aws s3 ls "$ONCOSEQ_REF_ROOT/hg38/targets/DARGAN_OCCRA_ALMA_CHLA_wishlist.GENCODE_v50.DUX4_IGH.10000bp-buffer.enrichment.hg38.bed"
 aws s3 cp "$SOURCE_REF_ROOT/hg38/nasvar/GCF_000001405.40_GRCh38.p14_genomic.gff" \
     "$ONCOSEQ_REF_ROOT/hg38/nasvar/GCF_000001405.40_GRCh38.p14_genomic.gff" --only-show-errors
 aws s3 cp "$SOURCE_REF_ROOT/hg38/gnomad/genomes/gnomad_genome_4.0_lite.vcf.gz" \
@@ -152,7 +151,7 @@ if 'REPLACE' in clinvar or 'REPLACE' in rescue:
 files = {
     'fasta': ('hg38/fasta/hg38.analysisSet.fa', 'GRCh38-analysisSet'),
     'fai': ('hg38/fasta/hg38.analysisSet.fa.fai', 'GRCh38-analysisSet'),
-    'targets': ('hg38/targets/DARGAN_OCCRA_ALMA_CHLA_wishlist.GENCODE_v50.hg38.bed', 'GENCODE-v50-assay-targets'),
+    'targets': ('hg38/targets/DARGAN_OCCRA_ALMA_CHLA_wishlist.GENCODE_v50.DUX4_IGH.hg38.bed', 'GENCODE-v50-DUX4-IGH-assay-targets'),
     'gff': ('hg38/nasvar/GCF_000001405.40_GRCh38.p14_genomic.gff', 'GRCh38.p14'),
     'gnomad_genome': ('hg38/gnomad/genomes/gnomad_genome_4.0_lite.vcf.gz', '4.0-CHLA_CPM-lite'),
     'gnomad_exome': ('hg38/gnomad/exomes/gnomad_exome_4.0_lite.vcf.gz', '4.0-CHLA_CPM-lite'),

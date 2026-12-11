@@ -12,6 +12,18 @@ These are resource identities, not alternative site labels. The existing
 The shared nf-core site-config settings apply to all sites and are not renamed
 to CHLA_CPM-specific parameters.
 
+The clinical profile and hg38 preset use these DUX4/IGH target resources:
+
+| Purpose                                        | S3 asset under `hg38/targets/`                                                            |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Enrichment/analysis (`bed`, `padding = 10000`) | `DARGAN_OCCRA_ALMA_CHLA_wishlist.GENCODE_v50.DUX4_IGH.10000bp-buffer.enrichment.hg38.bed` |
+| Exact-target QC and review-reference targets   | `DARGAN_OCCRA_ALMA_CHLA_wishlist.GENCODE_v50.DUX4_IGH.hg38.bed`                           |
+
+Both are under `s3://plm-cpm-sandbox-research-usw2/ONT/Oncoseq_refdata/`.
+Explicit parameter and samplesheet overrides retain their existing precedence.
+Changing these BEDs can rerun BED-dependent analysis, QC and review tasks with
+`-resume`; it is not a presentation-only report refresh.
+
 [Copy and upload the required references](stage-review-references.md) before
 using the preset, which now points to the dedicated Oncoseq reference root.
 The optional molecular review additionally consumes the indexed annotation
