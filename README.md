@@ -129,9 +129,18 @@ source /tmp/oncoseq-aws.env
 NXF_VER=26.04.6 nextflow run . -profile aws,clinical \
     -params-file assets/CHLA_CPM_hg38.params.json \
     --input samplesheet.csv \
-    --run_id SYNTHETIC_DEMO \
-    --pipeline_metadata_dir s3://YOUR_PRIVATE_BUCKET/oncoseq_metadata
+    --run_id SYNTHETIC_DEMO
 ```
+
+The CHLA_CPM `clinical` profile defaults to these storage roots:
+
+| Storage        | Default URI                                                              |
+| -------------- | ------------------------------------------------------------------------ |
+| Sample results | `s3://plm-cpm-sandbox-research-usw2/OncoseqLeuk/results/pipeline_output` |
+| Nextflow work  | `s3://plm-cpm-sandbox-research-usw2/nxf-work/`                           |
+| Run metadata   | `s3://plm-cpm-sandbox-research-usw2/pipeline_metadata/LLR`               |
+
+Work and metadata append `run_id`; results append `<sample>/<run_id>`. Override with `--outdir`, `-work-dir`, and `--pipeline_metadata_dir`. Exported `ONCOSEQ_RESULTS_PREFIX` (with `aws`) and `ONCOSEQ_WORK_PREFIX` also override the site defaults.
 
 The exported environment supplies queue/role settings and S3 work/results prefixes; `--run_id` identifies each sample result subdirectory and the run metadata directory; work storage remains run-specific. The preset selects the CHLA_CPM hg38 FASTA, 10-kb-padded analysis BED, SUP v5.2.0 models and VEP 115 cache. The clinical profile enables the review report and selects the CHLA_CPM auxiliary cache. Override these paths for another deployment. [Reference setup](docs/CHLA_CPM-references.md) describes the required layout and manifests.
 

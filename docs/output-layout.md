@@ -13,7 +13,7 @@ and review evidence and figures use `result/review/<analysis-id>/`. The analysis
 
 ## Independent run metadata
 
-Both `--run_id` and `--pipeline_metadata_dir` are required. The metadata root is
+`--run_id` is required. `--pipeline_metadata_dir` must resolve to a configured root; the CHLA_CPM `clinical` profile supplies its default. The metadata root is
 an independent local directory or S3 URI; it is not derived from `--outdir`.
 For example, `/home/user/oncoseq_metadata` or `s3://YOUR_PRIVATE_BUCKET/oncoseq_metadata`
 produces `<pipeline_metadata_dir>/<run_id>/` containing:
@@ -42,9 +42,20 @@ Trace, timeline, samplesheets and full parameter archives remain at the independ
 This layout replaces the former run-first layout. Historical results are not
 moved. Update downstream paths before adopting it. The AWS profile uses
 `ONCOSEQ_RESULTS_PREFIX` directly as the common results root and still appends
-`run_id` to the work prefix. Configure the metadata root explicitly.
+`run_id` to the work prefix. Outside `clinical`, configure the metadata root explicitly.
 
 For local review import and re-rendering, pass the sample/run directory to
 `review_report.py import --results` and `render --results-root`, for example
 `/data/results/SYNTHETIC_SAMPLE/SYNTHETIC_RUN`. Keep `result/`, `snv/`, and the
 review bundle together so relative download links resolve.
+
+## CHLA_CPM clinical storage defaults
+
+The `clinical` profile supplies the common results root
+`s3://plm-cpm-sandbox-research-usw2/OncoseqLeuk/results/pipeline_output`, the work
+root `s3://plm-cpm-sandbox-research-usw2/nxf-work/`, and the independent metadata
+root `s3://plm-cpm-sandbox-research-usw2/pipeline_metadata/LLR`.
+Work and metadata append `run_id`. Explicit `--outdir`, `-work-dir` and
+`--pipeline_metadata_dir` override these defaults. AWS results/work environment
+prefixes also take precedence when configured. Both `aws,clinical` and
+`clinical,aws` resolve the same site storage defaults.
