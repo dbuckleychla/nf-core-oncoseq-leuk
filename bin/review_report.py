@@ -27,7 +27,7 @@ def main():
     p.add_argument('--code-digest')
     p = commands.add_parser('import')
     for name in ('results', 'sample', 'output'):
-        p.add_argument('--' + name, required=True)
+        p.add_argument('--' + name, required=True, help='Local sample results directory' if name == 'results' else None)
     p = commands.add_parser('prepare-vcf')
     for name in ('source', 'fasta', 'output'):
         p.add_argument('--' + name, required=True)
@@ -52,7 +52,7 @@ def main():
     p.add_argument('--output', required=True)
     p.add_argument('--template', default=str(Path(__file__).resolve().parents[1] / 'assets/review/report.html'))
     p.add_argument('--figures')
-    p.add_argument('--results-root', help='Optional existing local output directory for presentation-only QC and NASVAR plots')
+    p.add_argument('--results-root', help='Optional local sample results directory for presentation-only QC and NASVAR plots')
     p = commands.add_parser('attach-provenance')
     for name in ('input', 'output', 'versions'):
         p.add_argument('--' + name, required=True)

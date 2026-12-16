@@ -20,7 +20,7 @@ For cfDNA runs (`cfdna=true`), the new Classy step lowers its minimum read lengt
 
 ## Files and reports
 
-New final outputs publish to `reports/tumor_classifiers/`:
+New final outputs publish to `methylation/tumor_classifiers/`:
 
 - `<sample>_combined_classification.json`: unmodified native combined JSON.
 - `<sample>_combined_classification_combined_blood.svg`: primary blood summary.
@@ -28,7 +28,7 @@ New final outputs publish to `reports/tumor_classifiers/`:
 - `<sample>_{marlin,lamprey,alma3,optic}.tsv`: concise native score tables, or explicit unavailable/disabled rows.
 - `<sample>_classification.metadata.json`: executed image, ALMA3 settings, model versions, target coverage and a plot allowlist.
 
-Legacy Classy JSON, plots and parsed tables publish to `reports/classy_legacy/<sample>/`. The legacy execution still runs. Its outputs do not supply the native methylation section or review classification tab while `classy_blood=true`.
+Legacy Classy JSON, plots and parsed tables publish to `methylation/classy_legacy/`. The legacy execution still runs. Its outputs do not supply the native methylation section or review classification tab while `classy_blood=true`.
 
 The native report gets a new methylation section containing the blood SVG and score tables. The review report gets the four blood-model cards, primary blood SVG and an additional-plot dropdown. Model releases and the executed image are included in provenance. The metadata allowlist prevents stale legacy brain/solid SVGs in a resumed output directory from appearing in the new report.
 

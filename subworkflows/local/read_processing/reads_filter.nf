@@ -32,9 +32,9 @@ workflow READS_FILTER {
             single: true
             }
 
-        CAT_FASTQ(ch_fastq.multiple.map{ meta, files -> tuple([id: meta.id, single_end: true], files) })
+        CAT_FASTQ(ch_fastq.multiple.map{ meta, files -> tuple([id: meta.id, sample_id: meta.sample_id, single_end: true], files) })
 
-        ch_input = CAT_FASTQ.out.reads.map { meta, file -> tuple(id:meta.id, file)}
+        ch_input = CAT_FASTQ.out.reads.map { meta, file -> tuple([id: meta.id, sample_id: meta.sample_id], file)}
             .mix(ch_fastq.single)
 
     } else if (!params.skip_mapping && !params.input_ubam) {

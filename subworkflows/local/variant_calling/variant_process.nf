@@ -67,7 +67,7 @@ workflow VARIANT_PROCESS {
         }
         .map { meta, vcf, index ->
             def new_meta = meta.id.replaceAll('filt', 'filt_support')
-            tuple(id:new_meta, vcf, index)}
+            tuple([id: new_meta, sample_id: meta.sample_id], vcf, index)}
 
     BCFTOOLS_FILTER_SV(
         ch_sv_to_filt,
@@ -85,11 +85,11 @@ workflow VARIANT_PROCESS {
         .map { meta, vcf, index ->
             def meta_extended = meta.id
             def new_meta = meta.id.replaceAll(/_sv_(severus|sniffles)_vep_filt_support$/, '')
-            tuple(id:new_meta, vcf, index, meta_extended)}
+            tuple([id: new_meta, sample_id: meta.sample_id], vcf, index, meta_extended)}
         .combine(bed, by: 0)        // Avoid bed file being consumed by first sample
         .map { _meta, vcf, _index, meta_extended, bedfile ->
             def new_meta = meta_extended.replaceAll('filt_support', 'filt_support_region')
-            tuple(id:new_meta, vcf, bedfile)}
+            tuple([id: new_meta, sample_id: _meta.sample_id], vcf, bedfile)}
 
     BEDTOOLS_INTERSECT(
         ch_in_bedtools,
@@ -116,7 +116,7 @@ workflow VARIANT_PROCESS {
         .mix(BEDTOOLS_INTERSECT.out.intersect)
         .map { meta, vcf ->
             def new_meta = meta.id.replaceFirst(/_sv_(severus|sniffles)_vep_(filt_support_region|filt_empty)$|_sv_stellerator$/, '')
-            tuple(id:new_meta, vcf)
+            tuple([id: new_meta, sample_id: meta.sample_id], vcf)
         }
         .groupTuple()
         .map { meta, list ->

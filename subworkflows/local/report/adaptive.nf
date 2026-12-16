@@ -34,8 +34,10 @@ workflow ADAPTIVE_REPORT {
         }
         .map { table ->
             def meta = table.name.replace('_adaptive_coverage.tsv', '')
-            tuple(id:meta,table)
-            }                                                                   // Add back meta to the new table
+            tuple(meta, table)
+            }
+        .join(ch_coverage_csv.map { meta, path -> tuple(meta.id, meta) }.unique())
+        .map { id, table, meta -> tuple([id: meta.id, sample_id: meta.sample_id], table) }
 
     ch_quarto_table = ch_cov_table
         .map { meta, table ->

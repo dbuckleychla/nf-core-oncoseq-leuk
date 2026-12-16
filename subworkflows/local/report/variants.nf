@@ -102,6 +102,7 @@ workflow VARIANT_REPORT {
             // Add chromosome to meta to avoid file collision
             def chr = (figure.baseName =~ /.*_(chr\w+)$/)[0][1]
             def new_meta = [
+                sample_id: meta.sample_id,
                 id      : meta.id + '_' + chr,
                 sample  : meta.id     // store original once
             ]
@@ -125,7 +126,7 @@ workflow VARIANT_REPORT {
 
     ch_section_delly = QUARTO_FIGURE_DELLY.out.quarto_figure
         .map { meta, section, figure ->
-            tuple(id:meta.sample, section, figure) }
+            tuple([id: meta.sample, sample_id: meta.sample_id], section, figure) }
         .groupTuple()
         .map { id, section, filePaths ->
             [id, section[0], filePaths,
@@ -473,7 +474,7 @@ workflow VARIANT_REPORT {
         .map { meta,table ->
             def type = (meta.id =~ /_snp_([^_]+)_vep_filt$/)[0][1]
             def new_meta = meta.id.replaceFirst(/_snp_[^_]+_vep_filt$/, '')
-            tuple(id:new_meta, table, type)}
+            tuple([id: new_meta, sample_id: meta.sample_id], table, type)}
         .branch { _meta, table, _type ->
             pos: table.readLines().size() > 1
             empty: true }

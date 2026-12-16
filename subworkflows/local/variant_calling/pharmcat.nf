@@ -134,7 +134,7 @@ workflow PHARMCAT {
         .join(ch_preprocessed_vcf)
         .map { meta, vcf_file, vcf_index ->
             def new_id = meta.id.replaceAll(/_snp_(phased|vep)_pharmcat/, '')
-            tuple(id:new_id, vcf_file, vcf_index)
+            tuple([id: new_id, sample_id: meta.sample_id], vcf_file, vcf_index)
         }
 
     // Parse pharmcat gene list if provided

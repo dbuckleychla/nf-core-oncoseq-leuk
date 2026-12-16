@@ -43,7 +43,7 @@ Theoretical low-VAF adequacy, classifier feature coverage, and detailed regional
 
 ## Outputs and private intermediates
 
-Aggregate metric JSON/TSV files are published under `qc_extended/<sample>/`: `metrics.json`, `summary.tsv`, `read_lengths.tsv`, `coverage.tsv`, `targets.tsv`, `methylation.tsv`, `classifier_cpgs.tsv`, `adequacy.tsv`, and `preprocessing.tsv`. Run summaries are `qc_extended/run_summary.tsv` and `qc_extended/run_preprocessing.tsv`.
+Aggregate metric JSON/TSV files are published under `qc/`: `metrics.json`, `summary.tsv`, `read_lengths.tsv`, `coverage.tsv`, `targets.tsv`, `methylation.tsv`, `classifier_cpgs.tsv`, `adequacy.tsv`, and `preprocessing.tsv`. Run summaries publish to `<pipeline_metadata_dir>/<run_id>/qc/<execution>/run_summary.tsv` and `run_preprocessing.tsv`. Sample metric paths are relative to `<outdir>/<sample>/`.
 
 Fractions in JSON/TSV use `[0,1]`; report tables display percentages. JSON null and TSV `NA` indicate unavailable or undefined values, with explicit component/reason codes. Histograms are aggregate observations in JSON. The metric schema is [metrics.schema.json](../assets/qc_extended/metrics.schema.json).
 

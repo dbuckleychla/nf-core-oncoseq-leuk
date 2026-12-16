@@ -38,7 +38,7 @@ def s3_prefix(value, name):
     return value.rstrip('/')
 
 
-def build_environment(outputs):
+def build_environment(outputs, queues_only=False):
     if not isinstance(outputs, dict):
         raise ValueError('Terraform outputs must be a JSON object')
     params = setting(outputs, 'nextflow_params')
@@ -47,8 +47,12 @@ def build_environment(outputs):
     for name in ('aws_region', 'aws_queue', 'aws_job_role'):
         if not isinstance(params.get(name), str) or not params[name].strip():
             raise ValueError(f'Terraform nextflow_params.{name} is missing or empty')
-    work = s3_prefix(setting(outputs, 'work_dir'), 'work_dir')
-    out = s3_prefix(params.get('outdir'), 'nextflow_params.outdir')
+    if not queues_only:
+        work = s3_prefix(setting(outputs, 'work_dir'), 'work_dir')
+        out = s3_prefix(params.get('outdir'), 'nextflow_params.outdir')
+        metadata = params.get('pipeline_metadata_dir')
+        if metadata is not None:
+            metadata = s3_prefix(metadata, 'nextflow_params.pipeline_metadata_dir')
     # Old state exports remain high-only until the dual-queue plan is applied.
     params = dict(params)
     if not params.get('aws_bam_high_queue') and params.get('aws_bam_queue'):
@@ -64,8 +68,10 @@ def build_environment(outputs):
     # Clear legacy names so reloading a stack cannot retain a conflicting alias.
     environment['ONCOSEQ_AWS_BAM_QUEUE'] = ''
     environment['ONCOSEQ_AWS_BAM_VCPUS'] = ''
-    environment['ONCOSEQ_RESULTS_PREFIX'] = out
-    environment['ONCOSEQ_WORK_PREFIX'] = work
+    if not queues_only:
+        environment['ONCOSEQ_RESULTS_PREFIX'] = out
+        environment['ONCOSEQ_WORK_PREFIX'] = work
+        environment['ONCOSEQ_PIPELINE_METADATA_DIR'] = metadata or ''
     return environment
 
 
@@ -81,10 +87,12 @@ def main():
                         help='Initialized Terraform directory with the intended state/workspace')
     parser.add_argument('--terraform-outputs', type=Path,
                         help='Saved full terraform output -json export; skips invoking Terraform')
+    parser.add_argument('--queues-only', action='store_true',
+                        help='Export Batch settings without replacing storage prefixes')
     args = parser.parse_args()
     try:
         outputs = read_outputs(args.terraform_dir, args.terraform_outputs)
-        environment = build_environment(outputs)
+        environment = build_environment(outputs, queues_only=args.queues_only)
         # Stdout is exclusively shell-safe exports. A child cannot set its parent's environment.
         print(shell_exports(environment), end='')
     except subprocess.CalledProcessError as error:

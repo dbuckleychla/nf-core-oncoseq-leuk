@@ -65,10 +65,10 @@ def enrich(data, root, results_root=None):
         published = Path(results_root) / 'program_outputs/pharmcat'
         phenotype = published / (data['sample'] + '.pharmcat.phenotype.json')
         matcher = published / (data['sample'] + '.pharmcat.match.json')
-        source = Path(results_root) / 'nasvar' / (data['sample'] + '.result.json')
+        source = Path(results_root) / 'program_outputs/nasvar' / (data['sample'] + '.result.json')
         if source.is_file():
             native = json.loads(source.read_text())
-        reports = sorted((Path(results_root) / 'variants/pharmcat').glob(data['sample'] + '_*.pharmcat.report.html'))
+        reports = sorted((Path(results_root) / 'snv/pharmcat').glob(data['sample'] + '_*.pharmcat.report.html'))
         name = reports[0].name if reports else None
     raw = json.loads(phenotype.read_text()) if phenotype.is_file() else None
     match = json.loads(matcher.read_text()) if matcher.is_file() else None
@@ -78,5 +78,5 @@ def enrich(data, root, results_root=None):
             raise ValueError('PharmCAT sample mismatch')
     result = summarize(raw, native, match)
     result['pharmcat_available'] = raw is not None
-    result['report_href'] = '../variants/pharmcat/' + quote(Path(name).name) if name else None
+    result['report_href'] = '../snv/pharmcat/' + quote(Path(name).name) if name else None
     data['pharmacogenomics'] = result

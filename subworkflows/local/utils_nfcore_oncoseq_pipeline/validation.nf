@@ -1,4 +1,10 @@
 def validateExecutionOptions(options, profiles, workDirectory) {
+    if (!(options.run_id ==~ /[A-Za-z0-9][A-Za-z0-9._-]*/)) {
+        throw new IllegalArgumentException('--run_id is required and must be a single safe path component')
+    }
+    if (!options.pipeline_metadata_dir || (options.pipeline_metadata_dir.toString().contains('://') && !options.pipeline_metadata_dir.toString().startsWith('s3://'))) {
+        throw new IllegalArgumentException('--pipeline_metadata_dir requires a local directory or S3 URI')
+    }
     if (options.input_ubam) {
         if (options.skip_mapping || options.demux) {
             throw new IllegalArgumentException('--input_ubam currently requires sample-separated inputs and cannot be combined with --skip_mapping or --demux')

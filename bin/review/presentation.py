@@ -19,10 +19,10 @@ CLASSY_PLOTS = {
 def classy_publication(results_root, sample):
     """Choose the active publication, including legacy-only rollback runs."""
     root = Path(results_root)
-    canonical = root / 'reports/tumor_classifiers'
-    legacy = root / 'reports/classy_legacy' / sample
-    params = sorted((root / 'pipeline_info').glob('params_*.json'))
-    legacy_requested = bool(params and json.loads(params[-1].read_text()).get('classy_blood') is False)
+    canonical = root / 'methylation/tumor_classifiers'
+    legacy = root / 'methylation/classy_legacy'
+    publications = sorted((root / 'metadata').glob('publication_*.json'))
+    legacy_requested = bool(publications and json.loads(publications[-1].read_text()).get('classy_blood') is False)
     filename = sample + '_combined_classification.json'
     return legacy if legacy_requested or (not (canonical / filename).is_file() and (legacy / filename).is_file()) else canonical
 
@@ -111,7 +111,7 @@ def enrich(data, root, results_root=None):
     if results_root:
         run = Path(results_root)
         cramino = run / 'program_outputs' / 'cramino' / (data['sample'] + '.txt')
-        seqkit = [(scope, run / 'reports' / 'seqkit' / (data['sample'] + '_' + scope + '.tsv')) for scope in ('pass', 'fail')]
+        seqkit = [(scope, run / 'qc' / 'seqkit' / (data['sample'] + '_' + scope + '.tsv')) for scope in ('pass', 'fail')]
     if cramino.exists():
         for line in cramino.read_text().splitlines():
             fields = line.split('\t')
@@ -132,7 +132,7 @@ def enrich(data, root, results_root=None):
         apply_alignment(data, load_alignment(alignment))
     extended = root / 'qc.extended.json'
     if results_root:
-        published = Path(results_root) / 'qc_extended' / data['sample'] / 'metrics.json'
+        published = Path(results_root) / 'qc' / 'metrics.json'
         if published.exists():
             extended = published
     if extended.exists():
@@ -152,8 +152,8 @@ def enrich(data, root, results_root=None):
     coverage = root / 'nasvar.coverage.tsv'
     maf = root / 'nasvar.maf.tsv'
     if results_root:
-        coverage = Path(results_root) / 'nasvar' / (data['sample'] + '.coverage.tsv')
-        maf = Path(results_root) / 'nasvar' / (data['sample'] + '.maf')
+        coverage = Path(results_root) / 'program_outputs/nasvar' / (data['sample'] + '.coverage.tsv')
+        maf = Path(results_root) / 'program_outputs/nasvar' / (data['sample'] + '.maf')
     if coverage.exists() and maf.exists():
         plot = root / 'presentation' / 'nasvar.overview.svg'
         plot.parent.mkdir(exist_ok=True)
