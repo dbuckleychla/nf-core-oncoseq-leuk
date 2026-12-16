@@ -44,10 +44,10 @@ To re-render an existing local report without rerunning analysis:
 
 ```bash
 python3 bin/review_report.py render \
-  --input /path/to/results/SYNTHETIC_SAMPLE/SYNTHETIC_RUN/result/review/SYNTHETIC_SAMPLE/review.json \
-  --figures /path/to/results/SYNTHETIC_SAMPLE/SYNTHETIC_RUN/result/review/SYNTHETIC_SAMPLE/figures \
-  --results-root /path/to/results/SYNTHETIC_SAMPLE/SYNTHETIC_RUN \
-  --output /path/to/results/SYNTHETIC_SAMPLE/SYNTHETIC_RUN/result/SYNTHETIC_SAMPLE.review.updated.html
+  --input /path/to/results/SYNTHETIC_SAMPLE/result/review/SYNTHETIC_SAMPLE/review.json \
+  --figures /path/to/results/SYNTHETIC_SAMPLE/result/review/SYNTHETIC_SAMPLE/figures \
+  --results-root /path/to/results/SYNTHETIC_SAMPLE \
+  --output /path/to/results/SYNTHETIC_SAMPLE/result/SYNTHETIC_SAMPLE.review.updated.html
 ```
 
 Use a Python environment containing the pinned review image dependencies (Jinja2, Pillow and pysam). The optional results root supplies existing NASVAR coverage/allele counts and read QC for older outputs. Updated pipeline outputs stage these artifacts directly into review data. Rendering writes small derived SVGs under the private review directory; it does not upload results or modify native analytical files.

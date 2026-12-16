@@ -1,7 +1,7 @@
 # Output layout
 
 `--outdir` is the common results root. Sample outputs publish beneath
-`<outdir>/<sample>/<run_id>/`. Task ID suffixes, including caller names and time
+`<outdir>/<sample>/`. Task ID suffixes, including caller names and time
 windows, remain in filenames; the samplesheet sample ID determines the directory.
 
 Use `bam/` for aligned BAMs and indexes, `bam/unaligned/` for optional unaligned
@@ -39,14 +39,19 @@ Trace, timeline, samplesheets and full parameter archives remain at the independ
 
 ## Migration
 
-This layout replaces the former run-first layout. Historical results are not
-moved. Update downstream paths before adopting it. The AWS profile uses
+Sample results publish directly beneath `<outdir>/<sample>/`, without a run
+subdirectory. Work and independent metadata remain run-specific.
+
+Runs for the same sample share output filenames and retain the existing publication
+overwrite/resume behavior. Use a different `--outdir` to preserve separate result sets.
+
+This layout replaces the former run-first layout. Historical results are not moved. Update downstream paths before adopting it. The AWS profile uses
 `ONCOSEQ_RESULTS_PREFIX` directly as the common results root and still appends
 `run_id` to the work prefix. Outside `clinical`, configure the metadata root explicitly or export `ONCOSEQ_PIPELINE_METADATA_DIR`.
 
-For local review import and re-rendering, pass the sample/run directory to
+For local review import and re-rendering, pass the sample directory to
 `review_report.py import --results` and `render --results-root`, for example
-`/data/results/SYNTHETIC_SAMPLE/SYNTHETIC_RUN`. Keep `result/`, `snv/`, and the
+`/data/results/SYNTHETIC_SAMPLE`. Keep `result/`, `snv/`, and the
 review bundle together so relative download links resolve.
 
 ## CHLA_CPM clinical storage defaults

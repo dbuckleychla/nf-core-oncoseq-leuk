@@ -1,6 +1,6 @@
 ## Pipeline output structure
 
-Paths below are relative to `<outdir>/<sample>/<run_id>/`. Run metadata, including
+Paths below are relative to `<outdir>/<sample>/`. Run metadata, including
 trace, timeline, execution report, parameter archives and the submitted samplesheet,
 publishes separately under `<pipeline_metadata_dir>/<run_id>/`. See
 [output layout and migration](output-layout.md).

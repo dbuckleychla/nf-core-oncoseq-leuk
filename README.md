@@ -140,9 +140,9 @@ The CHLA_CPM `clinical` profile defaults to these storage roots:
 | Nextflow work  | `s3://plm-cpm-sandbox-research-usw2/nxf-work/`                           |
 | Run metadata   | `s3://plm-cpm-sandbox-research-usw2/pipeline_metadata/LLR`               |
 
-Work and metadata append `run_id`; results append `<sample>/<run_id>`. Override with `--outdir`, `-work-dir`, and `--pipeline_metadata_dir`. Exported `ONCOSEQ_RESULTS_PREFIX` (with `aws`), `ONCOSEQ_WORK_PREFIX`, and `ONCOSEQ_PIPELINE_METADATA_DIR` also override the site defaults. Older stack exports use legacy storage paths; see [storage migration and queue-only exports](docs/aws.md#existing-stacks-and-storage-migration).
+Work and metadata append `run_id`; results append `<sample>`. Override with `--outdir`, `-work-dir`, and `--pipeline_metadata_dir`. Exported `ONCOSEQ_RESULTS_PREFIX` (with `aws`), `ONCOSEQ_WORK_PREFIX`, and `ONCOSEQ_PIPELINE_METADATA_DIR` also override the site defaults. Older stack exports use legacy storage paths; see [storage migration and queue-only exports](docs/aws.md#existing-stacks-and-storage-migration).
 
-The exported environment supplies queue/role settings and S3 work/results prefixes; `--run_id` identifies each sample result subdirectory and the run metadata directory; work storage remains run-specific. The preset selects the CHLA_CPM hg38 FASTA, 10-kb-padded analysis BED, SUP v5.2.0 models and VEP 115 cache. The clinical profile enables the review report and selects the CHLA_CPM auxiliary cache. Override these paths for another deployment. [Reference setup](docs/CHLA_CPM-references.md) describes the required layout and manifests.
+The exported environment supplies queue/role settings and S3 work/results prefixes; `--run_id` identifies shared analysis outputs and the run metadata directory; work storage remains run-specific. The preset selects the CHLA_CPM hg38 FASTA, 10-kb-padded analysis BED, SUP v5.2.0 models and VEP 115 cache. The clinical profile enables the review report and selects the CHLA_CPM auxiliary cache. Override these paths for another deployment. [Reference setup](docs/CHLA_CPM-references.md) describes the required layout and manifests.
 
 BAM high/low tasks reserve 32/8-vCPU workers; low-tier requests above 48 GB move to the high queue. Multi-shard Dorado uses 8 CPUs, 30 GB and one GPU per shard. Use `-resume` with the same work location to reuse completed tasks; a shared partial Dorado resume BAM cannot be used across several shards. See [resource allocation](docs/resource-allocation.md) and [sharding](docs/pod5-sharding.md).
 
@@ -249,7 +249,7 @@ Use `--report_review --review_references /path/to/review.references.json` to ena
 
 See [output layout and migration](docs/output-layout.md) for the separate metadata root and execution archives.
 
-Sample paths are relative to `<outdir>/<sample>/<run_id>/` and appear only when the corresponding analysis runs. Run summaries publish separately under `<pipeline_metadata_dir>/<run_id>/qc/<execution>/`:
+Sample paths are relative to `<outdir>/<sample>/` and appear only when the corresponding analysis runs. Run summaries publish separately under `<pipeline_metadata_dir>/<run_id>/qc/<execution>/`:
 
 | Path                                                       | Contents                                                                                                                                                |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |

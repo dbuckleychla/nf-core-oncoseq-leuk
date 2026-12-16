@@ -9,7 +9,7 @@ def writeRunJson(String name, Map data) {
     target.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(data)) + '\n'
     if (name == 'execution_metadata') {
         data.samples.each { sample ->
-            def pointer = file("${params.outdir}/${sample}/${params.run_id}/metadata/publication_${params.trace_report_suffix}.json")
+            def pointer = file("${params.outdir}/${sample}/metadata/publication_${params.trace_report_suffix}.json")
             pointer.parent.mkdirs()
             pointer.text = groovy.json.JsonOutput.toJson([sample: sample, run_id: params.run_id,
                 execution: params.trace_report_suffix, run_metadata: target.toUriString(),

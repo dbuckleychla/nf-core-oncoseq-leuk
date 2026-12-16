@@ -223,7 +223,7 @@ The pipeline generates organized output directories based on the analysis perfor
 
 ```bash
 results/
-├── SYNTHETIC_SAMPLE/SYNTHETIC_RUN/
+├── SYNTHETIC_SAMPLE/
 │   ├── bam/                # Aligned BAMs and indexes; unaligned/ and phasing/
 │   ├── snv/                # Small variants and PharmCAT outputs
 │   ├── sv/                 # Structural variants

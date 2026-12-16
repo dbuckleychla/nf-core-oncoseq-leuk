@@ -321,7 +321,7 @@ directory. When copying a results tree, keep the report's `review/<sample>`
 directory beside the HTML.
 
 For an existing completed run, inventory its native files with
-`review_report.py import --results /data/results/SYNTHETIC_SAMPLE/SYNTHETIC_RUN --sample SYNTHETIC_SAMPLE --output inputs.json`.
+`review_report.py import --results /data/results/SYNTHETIC_SAMPLE --sample SYNTHETIC_SAMPLE --output inputs.json`.
 Missing required native files produce an explicit error. The `prepare` and
 `complete` commands accept this inventory and a local reference manifest;
 `complete` requires VEP 115 annotation of the prepared `catalogue/catalog.vcf`.
@@ -389,7 +389,7 @@ summary HTML explicitly overwrites its existing paths, including when resumed
 tasks are loaded from cache.
 If other workflows have been launched from the same directory, use
 `nextflow log` on the original launch machine and pass `-resume <run-name-or-session-id>`
-for the intended run. `--run_id` names result/work prefixes; it does not select
+for the intended run. `--run_id` names shared-output, metadata and work prefixes; it does not select
 the Nextflow cache session. Keep `ONCOSEQ_WORK_PREFIX` and
 `ONCOSEQ_RESULTS_PREFIX` unchanged when resuming the AWS profile.
 

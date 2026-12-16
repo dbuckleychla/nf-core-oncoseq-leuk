@@ -52,7 +52,7 @@ unset ONCOSEQ_RESULTS_PREFIX ONCOSEQ_WORK_PREFIX ONCOSEQ_PIPELINE_METADATA_DIR
 ```
 
 With `clinical`, this selects `nxf-work/<run_id>`,
-`OncoseqLeuk/results/pipeline_output/<sample>/<run_id>`, and
+`OncoseqLeuk/results/pipeline_output/<sample>`, and
 `pipeline_metadata/LLR/<run_id>` in the configured CHLA_CPM bucket. Explicit CLI
 storage arguments remain available.
 

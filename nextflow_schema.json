@@ -568,7 +568,7 @@
         "run_id": {
             "type": "string",
             "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
-            "description": "Required run identifier used beneath each sample results directory and the independent metadata root."
+            "description": "Required run identifier used for work storage, shared analysis outputs and the independent metadata root."
         },
         "aws_basecall_queue": {
             "type": "string",
