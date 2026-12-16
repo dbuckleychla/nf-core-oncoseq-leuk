@@ -2,7 +2,7 @@
 
 The pipeline baseline is parent repository `chusj-pigu/nf-core-oncoseq` release `v1.0.2`, commit `a663a10012e467ded972f1b98ded372d5f5ef2fa`. The adaptation PR targets this fork's `main` branch.
 
-This fork has a separate Terraform stack under `terraform/aws`. It derives from FrankONTstein commit `46553118352caa218f82762f74c74ce635220177` and uses its CHLA_CPM queue, storage, registry-authentication and IAM conventions. The stack uses its own Terraform state, resource names and S3 prefix. Its default name and prefix are `oncoseq-leuk`. The copied infrastructure and helper code retain the FrankONTstein MIT licence.
+This fork has a separate Terraform stack under `terraform/aws`. It derives from FrankONTstein commit `46553118352caa218f82762f74c74ce635220177` and uses its CHLA_CPM queue, storage, registry-authentication and IAM conventions. The stack uses its own Terraform state, resource names and S3 prefix. Its default resource name is `oncoseq-leuk`. Work, sample results and run metadata use independent prefixes. The copied infrastructure and helper code retain the FrankONTstein MIT licence.
 
 Terraform 1.16.4 and AWS provider 6.13.0 are pinned. Supply an existing S3 bucket and deployment region. The example uses the CHLA_CPM research bucket, six explicit CPU instance sizes, and independent 512-vCPU CPU/basecalling/general GPU capacities. Basecalling uses 48-vCPU g7e.12xlarge/g6.12xlarge candidates; g7e requires Dorado/AMI acceptance testing. The general GPU fleet uses g6 sizes. The default optional VPC CIDR is `10.83.0.0/16`.
 
@@ -25,7 +25,7 @@ The private Classy blood runtime requires an accessible image registry. See [the
 
 ## Launching
 
-Install Nextflow 26.04.6 and initialise the recorded module commits. The environment helper reads this stack's outputs and emits shell-quoted `ONCOSEQ_*` variables. Use a distinct run ID for each analysis.
+Install Nextflow 26.04.6 and initialise the recorded module commits. The environment helper reads this stack's outputs and emits shell-quoted `ONCOSEQ_*` variables. Updated stack outputs include `ONCOSEQ_PIPELINE_METADATA_DIR`. Use a distinct run ID for each analysis.
 
 ```bash
 git submodule update --init --recursive
@@ -37,7 +37,38 @@ NXF_VER=26.04.6 nextflow run . -profile aws,clinical \
   -params-file validation.params.json
 ```
 
-The helper also accepts a saved full `terraform output -json` export with `--terraform-outputs`. `ONCOSEQ_WORK_PREFIX` and `ONCOSEQ_RESULTS_PREFIX` combine with `--run_id`. Explicit CLI or params-file settings retain Nextflow's normal precedence. Runs require S3 work and result locations, a region, task role and CPU queue.
+The helper also accepts a saved full `terraform output -json` export with `--terraform-outputs`. `ONCOSEQ_WORK_PREFIX` appends `run_id`; `ONCOSEQ_RESULTS_PREFIX` is the common sample-results root. `ONCOSEQ_PIPELINE_METADATA_DIR` is the independent metadata root. Explicit CLI or params-file settings retain Nextflow's normal precedence. Runs require S3 work and result locations, a region, task role and CPU queue.
+
+### Existing stacks and storage migration
+
+Older Terraform state exports the legacy `<s3_prefix>/work` and `<s3_prefix>/results`
+locations. Sourcing those exports overrides clinical storage defaults. To load
+queue/role settings without replacing storage roots:
+
+```bash
+python3 scripts/aws_batch_env.py --terraform-dir terraform/aws --queues-only > /tmp/oncoseq-queues.env
+source /tmp/oncoseq-queues.env
+unset ONCOSEQ_RESULTS_PREFIX ONCOSEQ_WORK_PREFIX ONCOSEQ_PIPELINE_METADATA_DIR
+```
+
+With `clinical`, this selects `nxf-work/<run_id>`,
+`OncoseqLeuk/results/pipeline_output/<sample>/<run_id>`, and
+`pipeline_metadata/LLR/<run_id>` in the configured CHLA_CPM bucket. Explicit CLI
+storage arguments remain available.
+
+The Terraform `work_prefix`, `results_prefix` and `metadata_prefix` variables now
+match these roots and the outputs export all three. Set `work_prefix` or
+`results_prefix` to null to retain their legacy locations. Legacy write permissions
+remain available for existing runs. The updated coordinator/task data policy must
+be deployed before these roles can write to the new work and metadata roots.
+Run metadata archives and Nextflow reports are written by the launcher, so check
+the headnode/coordinator credentials as well as the task role. Review the Terraform
+plan and update the attached policies in the intended stack; changing shell exports
+alone does not change IAM permissions.
+
+Startup logs report the resolved results, metadata and work locations. Grouped
+reference tasks publish under `_runs/<run_id>/`; they do not create sample directories
+from lists of metadata.
 
 `aws` enables Docker, pins `nf-amazon@3.9.2`, and routes Dorado to `aws_basecall_queue` with one accelerator. Other GPU-labelled processes use `aws_gpu_queue`. The two queues have separate compute environments and independently configurable instance families and maximum vCPUs. Clair3, ClairS-TO and DeepSomatic use CPU execution in this candidate. General resource ceilings are 32 CPUs and 224 GB. The basecalling fleet uses `basecall_instance_types` and `basecall_max_vcpus`. The general fleet uses `gpu_instance_types` and `gpu_max_vcpus`. Choose GPU instance sizes that can satisfy Dorado's requested CPU and host memory resources.
 

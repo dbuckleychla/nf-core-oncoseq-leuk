@@ -98,6 +98,9 @@ workflow PIPELINE_INITIALISATION {
 
     validateExecutionOptions(params, workflow.profile, workflow.workDir.toUriString())
 
+    log.info "Results root: ${params.outdir}"
+    log.info "Run metadata root: ${params.pipeline_metadata_dir}/${params.run_id}"
+    log.info "Nextflow work directory: ${workflow.workDir.toUriString()}"
     archiveRunInputs()
 
     def cols = ['meta', 'project', 'input', 'ubam', 'kit', 'barcode',

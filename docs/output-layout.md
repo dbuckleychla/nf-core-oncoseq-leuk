@@ -42,7 +42,7 @@ Trace, timeline, samplesheets and full parameter archives remain at the independ
 This layout replaces the former run-first layout. Historical results are not
 moved. Update downstream paths before adopting it. The AWS profile uses
 `ONCOSEQ_RESULTS_PREFIX` directly as the common results root and still appends
-`run_id` to the work prefix. Outside `clinical`, configure the metadata root explicitly.
+`run_id` to the work prefix. Outside `clinical`, configure the metadata root explicitly or export `ONCOSEQ_PIPELINE_METADATA_DIR`.
 
 For local review import and re-rendering, pass the sample/run directory to
 `review_report.py import --results` and `render --results-root`, for example
@@ -59,3 +59,8 @@ Work and metadata append `run_id`. Explicit `--outdir`, `-work-dir` and
 `--pipeline_metadata_dir` override these defaults. AWS results/work environment
 prefixes also take precedence when configured. Both `aws,clinical` and
 `clinical,aws` resolve the same site storage defaults.
+
+For an older deployed stack, `aws_batch_env.py --queues-only` avoids importing
+legacy storage prefixes. Clear stale storage exports before relying on clinical
+defaults. The coordinator and task policies must include the new work and metadata
+prefixes; see [AWS storage migration](aws.md#existing-stacks-and-storage-migration).
