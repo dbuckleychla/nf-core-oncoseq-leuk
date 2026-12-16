@@ -561,10 +561,14 @@
             "default": "/opt/aws-cli/v2/current/bin/aws",
             "description": "Self-contained AWS CLI executable on Batch workers."
         },
+        "pipeline_metadata_dir": {
+            "type": "string",
+            "description": "Required independent S3 URI or local directory for run metadata; the workflow appends run_id."
+        },
         "run_id": {
             "type": "string",
             "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
-            "description": "Run identifier appended to Terraform work and result prefixes."
+            "description": "Required run identifier used beneath each sample results directory and the independent metadata root."
         },
         "aws_basecall_queue": {
             "type": "string",
@@ -597,5 +601,6 @@
             "default": "5mc",
             "description": "ALMA3 modification mode, independent of the basecalling model specification."
         }
-    }
+    },
+    "required": ["run_id", "pipeline_metadata_dir"]
 }

@@ -130,6 +130,7 @@ workflow ONCOSEQ {
     bed_nopad // channel: bed file without padding
     targets // channel: list of genes with their position to represent in Figeno
     vep_cache
+    initial_versions
 
     main:
 
@@ -154,7 +155,7 @@ workflow ONCOSEQ {
             ? 'OncoSeq Adaptive Sampling Report'
             : 'OncoSeq Workflow Report'
 
-    ch_versions = channel.empty()
+    ch_versions = initial_versions
     ch_qc_stages = channel.empty()
     ch_qc_metrics = channel.empty()
     ch_qc_content = channel.empty()
@@ -336,11 +337,11 @@ workflow ONCOSEQ {
 
         // Use time series outputs for downstream variant calling
         ch_bam_for_calling = SPLIT_BAMS_TIME.out.bam.map { meta, bam, bai ->
-            tuple(bam, bai, id: meta.id)
+            tuple([id: meta.id, sample_id: meta.sample_id], bam, bai)
         }
 
         ch_bed_for_calling = SPLIT_BAMS_TIME.out.bed.map { meta, bedfile, padding, low_fidelity ->
-            tuple(bedfile, padding, low_fidelity, id: meta.id)
+            tuple([id: meta.id, sample_id: meta.sample_id], bedfile, padding, low_fidelity)
         }
 
         // One item per time point
@@ -349,12 +350,12 @@ workflow ONCOSEQ {
 
         ch_tumor_type = with_full(
             tumor_type,
-            tumor_type.combine(ch_time_points).map { meta, tumor, t -> tuple(tumor, id: timed_id(meta, t)) },
+            tumor_type.combine(ch_time_points).map { meta, tumor, t -> tuple([id: timed_id(meta, t), sample_id: meta.sample_id], tumor) },
         )
 
         bed_nopad_final = with_full(
             bed_nopad,
-            bed_nopad.combine(ch_time_points).map { meta, bedfile, t -> tuple(bedfile, id: timed_id(meta, t)) },
+            bed_nopad.combine(ch_time_points).map { meta, bedfile, t -> tuple([id: timed_id(meta, t), sample_id: meta.sample_id], bedfile) },
         )
 
         ch_versions = ch_versions.mix(SPLIT_BAMS_TIME.out.versions)
@@ -379,7 +380,7 @@ workflow ONCOSEQ {
 
             ch_cfdna_ss = cfdna_samplesheet
                 .combine(ch_time_points)
-                .map { meta, purity, filter, t -> tuple(purity, filter, id: timed_id(meta, t)) }
+                .map { meta, purity, filter, t -> tuple([id: timed_id(meta, t), sample_id: meta.sample_id], purity, filter) }
 
             CRAMINO(ch_bam_for_calling.filter { meta, _bam, _bai -> !meta.id.contains('FULL') })
 
@@ -569,7 +570,7 @@ workflow ONCOSEQ {
         ch_vcf_to_concat = SNP_ANNOTATION.out.vcf_vep
             .map { meta, vcf_file, tbi ->
                 def merged_id = meta.id.replaceAll(/_(clairsto|deepsomatic|clair3)_vep$/, '')
-                tuple(vcf_file, tbi, id: merged_id)
+                tuple([id: merged_id, sample_id: meta.sample_id], vcf_file, tbi)
             }
             .groupTuple()
 
@@ -640,7 +641,7 @@ workflow ONCOSEQ {
         .filter { meta, _vcf_file, _tbi -> meta.id.contains('snp') }
         .map { meta, vcf_file, tbi ->
             def merged_id = meta.id.replaceAll(/_(clairsto|deepsomatic|clair3)/, '')
-            tuple(vcf_file, tbi, id: merged_id)
+            tuple([id: merged_id, sample_id: meta.sample_id], vcf_file, tbi)
         }
         .groupTuple()
 
@@ -825,6 +826,10 @@ workflow ONCOSEQ {
     else {
         ch_final_versions = ch_versions
     }
+
+    def metadataVersions = is_realtime ? ch_final_versions : softwareVersionsToYAML(ch_versions)
+    metadataVersions.collectFile(name: "software_versions_${params.trace_report_suffix}.yml",
+        storeDir: "${params.pipeline_metadata_dir}/${params.run_id}/pipeline_info", newLine: true, sort: true)
 
     /*
     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

@@ -207,8 +207,8 @@ def import_results(results, sample, output):
         'sv:severus': f'program_outputs/htslib/{sample}_sv_severus.vcf.gz',
         'sv:stellerator': f'program_outputs/htslib/{sample}_sv_stellerator.vcf.gz',
         'classification': str(classifier_folder.relative_to(root) / f'{sample}_combined_classification.json'),
-        'nasvar': f'nasvar/{sample}.result.json',
-        'coverage:primary': f'reports/mosdepth/{sample}_panel_primary.regions.bed.gz',
+        'nasvar': f'program_outputs/nasvar/{sample}.result.json',
+        'coverage:primary': f'qc/mosdepth/{sample}_panel_primary.regions.bed.gz',
         'coverage:nofilter': f'program_outputs/mosdepth/{sample}_panel_nofilter.regions.bed.gz',
         'coverage:mapq60': f'program_outputs/mosdepth/{sample}_panel_mapq60.regions.bed.gz',
     }
@@ -225,7 +225,7 @@ def import_results(results, sample, output):
     for kind, folder, pattern in (
         ('pgx:phenotypes', 'program_outputs/pharmcat', sample + '.pharmcat.phenotype.json'),
         ('pgx:matcher', 'program_outputs/pharmcat', sample + '.pharmcat.match.json'),
-        ('pgx:report', 'variants/pharmcat', sample + '_*.pharmcat.report.html'),
+        ('pgx:report', 'snv/pharmcat', sample + '_*.pharmcat.report.html'),
     ):
         for path in sorted((root / folder).glob(pattern)):
             inventory.append(dict(kind=kind, path=str(path.resolve()), name=path.name))
@@ -244,7 +244,7 @@ def import_results(results, sample, output):
         if path.suffix.lower() in ('.png', '.svg'):
             category = 'fusions' if 'fusion' in path.name.lower() else 'target_loci' if 'target' in path.name.lower() else 'chromosomes'
             inventory.append(dict(kind='figure:' + category, path=str(path.resolve()), name=path.name))
-    extended = root / 'qc_extended' / sample / 'metrics.json'
+    extended = root / 'qc' / 'metrics.json'
     if extended.is_file():
         inventory.append(dict(kind='qc:extended', path=str(extended.resolve()), name=extended.name))
     out.parent.mkdir(parents=True, exist_ok=True)

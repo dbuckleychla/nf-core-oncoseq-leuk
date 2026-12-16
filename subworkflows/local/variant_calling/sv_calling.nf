@@ -115,7 +115,7 @@ workflow SV_CALLING {
     ch_vcf_snp = snp_vcf
         .map { meta, vcf_file ->
             def new_meta = meta.id.replaceAll(/_snp_phased$/, '')
-            tuple(id:new_meta, vcf_file) }
+            tuple([id: new_meta, sample_id: meta.sample_id], vcf_file) }
         .mix(bam.map { meta, _bamfile, _bai -> tuple(meta, []) })
         .groupTuple()
         .map { meta, vcfs -> tuple(meta, vcfs.find { it -> it } ?: []) }

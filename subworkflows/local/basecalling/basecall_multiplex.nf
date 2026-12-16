@@ -63,7 +63,7 @@ workflow BASECALL_MULTIPLEX {
         }
         .join(split_bams_ch)
         .map { _meta, sample, kit, bam ->
-            tuple(id:sample, kit, bam)}     // Drop barcodes
+            tuple([id: sample, sample_id: sample], kit, bam)}     // Drop barcodes
 
     DORADO_TRIM(ch_ubam_joined)
 
@@ -73,14 +73,14 @@ workflow BASECALL_MULTIPLEX {
     ch_new_sample_ids_pass = SAMTOOLS_QSFILTER.out.ubam_pass
         .map { meta, ubam ->
             def meta_suffix = ubam.baseName.tokenize('_')[-1].replace('.bam', '')       // Add pass to meta in tuples for output naming
-            def new_meta = [id : meta.id + '_' + meta_suffix]
+            def new_meta = meta + [id: meta.id + '_' + meta_suffix]
             tuple(new_meta, ubam)
         }
 
     ch_new_sample_ids_fail = SAMTOOLS_QSFILTER.out.ubam_fail
         .map { meta, ubam ->
             def meta_suffix = ubam.baseName.tokenize('_')[-1].replace('.bam', '')       // Add fail to meta in tuples for output naming
-            def new_meta = [id : meta.id + '_' + meta_suffix]
+            def new_meta = meta + [id: meta.id + '_' + meta_suffix]
             tuple(new_meta, ubam)
         }
 
@@ -91,7 +91,7 @@ workflow BASECALL_MULTIPLEX {
     ch_fastq_pass = SAMTOOLS_TOFASTQ.out.fq
         .filter { meta, _reads -> meta.id.contains('pass')}
         .map { meta, fq ->
-        def meta_restore = [id : meta.id.replace('_pass', '')]
+        def meta_restore = meta + [id: meta.id.replace('_pass', '')]
         tuple(meta_restore, fq)}
 
     ch_stats_pass = SEQKIT_STATS.out.stats

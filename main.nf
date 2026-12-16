@@ -38,6 +38,7 @@ workflow NF_CORE_ONCOSEQ {
     bed_nopad // channel: bed file without padding
     sv_targets // channel : list of genes with their position to represent in Figeno
     vep_cache
+    initial_versions
 
     main:
 
@@ -59,6 +60,7 @@ workflow NF_CORE_ONCOSEQ {
         bed_nopad,
         sv_targets,
         vep_cache,
+        initial_versions,
     )
 }
 
@@ -249,6 +251,9 @@ params {
     // The output directory where the results will be saved. You have to use absolute paths to storage on Cloud infrastructure.
     outdir: String?
 
+    // Independent S3 URI or local root for run provenance.
+    pipeline_metadata_dir: String?
+
     // Email address for completion summary.
     email: String?
 
@@ -384,6 +389,7 @@ workflow {
         PIPELINE_INITIALISATION.out.bed_nopad,
         ch_sv_targets,
         ch_vep_cache,
+        PIPELINE_INITIALISATION.out.versions,
     )
 
     //
@@ -393,7 +399,7 @@ workflow {
         params.email,
         params.email_on_fail,
         params.plaintext_email,
-        params.outdir,
+        "${params.pipeline_metadata_dir}/${params.run_id}",
         params.monochrome_logs,
         params.hook_url,
     )

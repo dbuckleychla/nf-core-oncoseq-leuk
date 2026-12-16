@@ -1,7 +1,7 @@
 # Optional molecular review report
 
 The `clinical` profile enables the molecular review by default. For other
-profiles, enable `--report_review` to produce `reports/<sample>.review.html` alongside the
+profiles, enable `--report_review` to produce `result/<sample>.review.html` alongside the
 existing report. The dark-themed Oncoseq review report, aggregated by FrankONTstein, embeds its
 data, scripts, styles and displayed
 figures. It works offline and requires JavaScript for interactive tables.
@@ -255,16 +255,16 @@ and `-resume` when reusing analytical tasks.
 ## Inspect and re-render
 
 Machine-readable data and complete annotation exports are published beneath
-`reports/review/<sample>/`. Original caller outputs remain available. The new
+`result/review/<analysis-id>/`. Original caller outputs remain available. The new
 exports contain valid target alleles and original caller records; primary
 report selection additionally applies caller PASS and review policy.
 
 ### Filtered small-variant union for VarSeq
 
 When review reporting completes, upload
-`variants/SNPs/<sample>.small_variants.filtered_union.vcf.gz` to VarSeq. Its
+`snv/<sample>.small_variants.filtered_union.vcf.gz` to VarSeq. Its
 adjacent `.tbi` index and `.json` selection audit are also published. Copies
-remain under `reports/review/<sample>/`, with download links in the HTML report.
+remain under `result/review/<analysis-id>/`, with download links in the HTML report.
 
 The union combines ClairS-TO, DeepSomatic and Clair3 by exact normalized
 `CHROM, POS, REF, ALT`. Each retained allele must overlap the **exact-target BED
@@ -321,7 +321,7 @@ directory. When copying a results tree, keep the report's `review/<sample>`
 directory beside the HTML.
 
 For an existing completed run, inventory its native files with
-`review_report.py import --results /data/run --sample SAMPLE --output inputs.json`.
+`review_report.py import --results /data/results/SYNTHETIC_SAMPLE/SYNTHETIC_RUN --sample SYNTHETIC_SAMPLE --output inputs.json`.
 Missing required native files produce an explicit error. The `prepare` and
 `complete` commands accept this inventory and a local reference manifest;
 `complete` requires VEP 115 annotation of the prepared `catalogue/catalog.vcf`.

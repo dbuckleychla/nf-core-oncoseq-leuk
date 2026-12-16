@@ -33,7 +33,7 @@ Before alignment starts, the same task runs `samtools quickcheck -u` and checks 
 
 Empty BAMs and missing required tags fail before alignment. This checks tag presence, not tag calibration or the full contents of the BAM. If all sampled records pass, the rest of the BAM is assumed to have the same required tags, as requested. No read names or sequences are logged by the sampler.
 
-The successful check writes `alignments/<sample>.ubam.validation.json`, recording the sample size, required tags and sampling assumption. AWS stages the input once for this mapping task; validation does not create another large BAM copy.
+The successful check writes `bam/<sample>.ubam.validation.json`, recording the sample size, required tags and sampling assumption. AWS stages the input once for this mapping task; validation does not create another large BAM copy.
 
 Alignment streams `samtools view → samtools reset → samtools fastq -T '*' → minimap2 -y → samtools sort`. No intermediate FASTQ is written for alignment. The existing optional realtime time-range reporting path still uses its legacy time-only FASTQ conversion; ordinary and time-series alignment remain streamed.
 
