@@ -21,7 +21,10 @@ bucket_name = "plm-cpm-sandbox-research-usw2"
 # ghcr_secret_arn = "arn:aws:secretsmanager:us-west-2:<account>:secret:<ghcr-secret>"
 # ghcr_secret_kms_key_arn = "arn:aws:kms:us-west-2:<account>:key/<key-id>"
 # All work/results writes are scoped beneath this prefix.
-s3_prefix = "OncoseqLeuk/"
+s3_prefix = "OncoseqLeuk/" # Legacy work/results permissions remain for existing runs.
+work_prefix = "nxf-work/"
+results_prefix = "OncoseqLeuk/results/pipeline_output"
+metadata_prefix = "pipeline_metadata/LLR"
 # Public VEP cache; add other input/reference buckets when needed.
 read_bucket_arns = ["arn:aws:s3:::annotation-cache"]
 # permissions_boundary_arn = "arn:aws:iam::<account>:policy/<boundary>"

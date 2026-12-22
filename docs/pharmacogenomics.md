@@ -8,7 +8,7 @@ Missing or uninterpretable results are labeled **“No PharmCAT finding reported
 
 NASVAR's TPMT and NUDT15 genotype results appear in a separate table with native mutations, allele fractions, amino-acid changes and mean gene/locus depth. No pharmacogenetic phenotype is inferred from NASVAR, and its genotypes do not replace PharmCAT's missing calls. A gene-average depth does not establish that all defining positions were genotyped.
 
-Native PharmCAT warnings, allele/phenotype definition releases and NASVAR's version are available in an expandable provenance section. A link opens the existing standalone PharmCAT prescribing report under `variants/pharmcat/`; the relative link requires retaining the run directory layout. The full report is not embedded because large ambiguous candidate sets can make it tens of megabytes.
+Native PharmCAT warnings, allele/phenotype definition releases and NASVAR's version are available in an expandable provenance section. A link opens the existing standalone PharmCAT prescribing report under `snv/pharmcat/`; the relative link requires retaining the run directory layout. The full report is not embedded because large ambiguous candidate sets can make it tens of megabytes.
 
 Pipeline report generation receives the existing native phenotype JSON, matcher JSON and report HTML. These inputs remain in private review work storage; this addition does not publish parser intermediates or change native PharmCAT publication. Local rerendering can read the same artifacts directly from a completed results directory. If a source is absent, the tab explicitly reports unavailable/incomplete output and still displays the other source when present.
 

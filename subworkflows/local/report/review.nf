@@ -67,8 +67,12 @@ workflow REVIEW_REPORT {
         .groupTuple()
         .map { sample, kinds, files ->
             def ordered = orderedReviewArtifacts(kinds, files)
-            tuple([id: sample], ordered[0], ordered[1])
+            tuple([id: sample, sample_id: sample], ordered[0], ordered[1])
         }
+
+    ch_samples = ch_samples.map { meta, kinds, artifact_files -> tuple(meta.id, meta, kinds, artifact_files) }
+        .join(bams.map { meta, bam, bai -> tuple(meta.id, meta.sample_id) })
+        .map { id, meta, kinds, artifact_files, sample_id -> tuple(meta + [sample_id: sample_id], kinds, artifact_files) }
 
     REVIEW_PREPARE(ch_samples, paths, refs, panel, run_provenance, code)
     ch_prepared = REVIEW_PREPARE.out.prepared.map { meta, catalogue, payload ->

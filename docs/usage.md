@@ -223,18 +223,17 @@ The pipeline generates organized output directories based on the analysis perfor
 
 ```bash
 results/
-├── alignments/          # BAM files and alignment statistics
-├── basecalling/         # Basecalled FASTQ files (if basecalling performed)
-├── variants/            # Variant calling results (VCF files)
-│   ├── clairs/         # ClairS-TO somatic variant calls
-│   ├── clair3/         # Clair3 germline variant calls
-│   ├── phasing/        # Phased variant files
-│   └── structural/     # Structural variant calls
-├── cnv/                # Copy number variation analysis
-├── coverage/           # Coverage analysis and statistics
-├── time_series/        # Time-series analysis results (adaptive mode)
-├── reports/            # Quarto and optional molecular review reports
-└── pipeline_info/      # Pipeline execution information
+├── SYNTHETIC_SAMPLE/
+│   ├── bam/                # Aligned BAMs and indexes; unaligned/ and phasing/
+│   ├── snv/                # Small variants and PharmCAT outputs
+│   ├── sv/                 # Structural variants
+│   ├── cnv/                # Copy-number results by tool
+│   ├── methylation/        # CpG pileups and classifiers
+│   ├── qc/                 # Sample metrics and coverage
+│   ├── result/             # HTML reports and review/ bundles
+│   ├── reads/              # Optional FASTQ publication
+│   └── program_outputs/    # Remaining tool outputs
+└── _runs/SYNTHETIC_RUN/     # Shared analysis and pre-demultiplexing outputs
 ```
 
 ## Reusable parameters
@@ -257,6 +256,8 @@ with:
 ```yaml title="params.yaml"
 input: "./samplesheet.csv"
 outdir: "./results/"
+run_id: "SYNTHETIC_RUN"
+pipeline_metadata_dir: "/path/to/private/oncoseq_metadata"
 adaptive: true
 bed: "./target_regions.bed"
 time_series: true

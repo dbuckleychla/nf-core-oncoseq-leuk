@@ -68,6 +68,36 @@ variable "s3_prefix" {
     error_message = "Use a nonempty relative S3 prefix without empty, dot or parent-directory components."
   }
 }
+variable "work_prefix" {
+  type        = string
+  default     = "nxf-work"
+  nullable    = true
+  description = "Nextflow work prefix; null retains the legacy s3_prefix/work location."
+  validation {
+    condition     = var.work_prefix == null ? true : (can(regex("^[A-Za-z0-9][A-Za-z0-9._/-]*/?$", var.work_prefix)) && alltrue([for part in split("/", trimsuffix(var.work_prefix, "/")) : !contains(["", ".", ".."], part)]))
+    error_message = "Use a nonempty relative S3 prefix without empty, dot or parent-directory components."
+  }
+}
+variable "results_prefix" {
+  type        = string
+  default     = "OncoseqLeuk/results/pipeline_output"
+  nullable    = true
+  description = "Common sample results prefix; null retains the legacy s3_prefix/results location."
+  validation {
+    condition     = var.results_prefix == null ? true : (can(regex("^[A-Za-z0-9][A-Za-z0-9._/-]*/?$", var.results_prefix)) && alltrue([for part in split("/", trimsuffix(var.results_prefix, "/")) : !contains(["", ".", ".."], part)]))
+    error_message = "Use a nonempty relative S3 prefix without empty, dot or parent-directory components."
+  }
+}
+variable "metadata_prefix" {
+  type        = string
+  default     = "pipeline_metadata/LLR"
+  nullable    = false
+  description = "Independent run metadata prefix in the supplied bucket."
+  validation {
+    condition     = var.metadata_prefix == null ? true : (can(regex("^[A-Za-z0-9][A-Za-z0-9._/-]*/?$", var.metadata_prefix)) && alltrue([for part in split("/", trimsuffix(var.metadata_prefix, "/")) : !contains(["", ".", ".."], part)]))
+    error_message = "Use a nonempty relative S3 prefix without empty, dot or parent-directory components."
+  }
+}
 variable "read_bucket_arns" {
   type        = list(string)
   default     = []

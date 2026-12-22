@@ -9,6 +9,7 @@
 */
 
 include { validateExecutionOptions } from './validation'
+include { archiveRunInputs ; executionMetadata ; writeRunJson } from './run_metadata'
 
 include { UTILS_NFSCHEMA_PLUGIN     } from '../../nf-core/utils_nfschema_plugin'
 include { paramsSummaryMap          } from 'plugin/nf-schema'
@@ -54,7 +55,7 @@ workflow PIPELINE_INITIALISATION {
     //
     UTILS_NEXTFLOW_PIPELINE (
         version,
-        !(params.help || params.help_full),
+        false,
         outdir,
         workflow.profile.tokenize(',').intersect(['conda', 'mamba']).size() >= 1
     )
@@ -76,7 +77,7 @@ workflow PIPELINE_INITIALISATION {
     )
 
     // Retain input checks after help and version have exited.
-    ['basecall_model', 'input', 'outdir'].each { name ->
+    ['basecall_model', 'input', 'outdir', 'run_id', 'pipeline_metadata_dir'].each { name ->
         if (params[name] == null) {
             error("Parameter `${name}` is required but was not specified on the command line, params file, or config")
         }
@@ -97,12 +98,30 @@ workflow PIPELINE_INITIALISATION {
 
     validateExecutionOptions(params, workflow.profile, workflow.workDir.toUriString())
 
+    log.info "Results root: ${params.outdir}"
+    log.info "Run metadata root: ${params.pipeline_metadata_dir}/${params.run_id}"
+    log.info "Nextflow work directory: ${workflow.workDir.toUriString()}"
+    archiveRunInputs()
+
     def cols = ['meta', 'project', 'input', 'ubam', 'kit', 'barcode',
                 'bed', 'padding', 'lf', 'purity', 'filter', 'tumor_type']
 
-    ch_rows = channel
-        .fromList(samplesheetToList(params.input, "${projectDir}/assets/schema_input.json"))
-        .map { row -> [cols, row].transpose().collectEntries() }
+    def inputRows = samplesheetToList(params.input, "${projectDir}/assets/schema_input.json")
+        .collect { row ->
+            def values = [cols, row].transpose().collectEntries()
+            if (values.meta.id in ['.', '..', '_runs'] || values.meta.id.contains('/') || values.meta.id.contains('\\')) {
+                throw new IllegalArgumentException('Sample IDs must be safe single directory names')
+            }
+            values.meta = values.meta + [sample_id: values.meta.id]
+            values
+        }
+
+    ch_rows = channel.fromList(inputRows)
+    def runSamples = inputRows.collect { row -> row.meta.id }
+    writeRunJson('execution_metadata', executionMetadata(runSamples))
+    workflow.onComplete {
+        writeRunJson('execution_metadata', executionMetadata(runSamples, true))
+    }
 
     // Global defaults
     def ubam_ph     = file(params.ubam, checkIfExists: true)

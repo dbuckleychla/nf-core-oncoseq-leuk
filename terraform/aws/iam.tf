@@ -26,8 +26,9 @@ data "aws_iam_policy_document" "data" {
     resources = [for arn in concat([local.bucket_arn], var.read_bucket_arns) : "${arn}/*"]
   }
   statement {
-    actions   = ["s3:PutObject", "s3:AbortMultipartUpload", "s3:DeleteObject"]
-    resources = ["${local.bucket_arn}/${local.work_prefix}/*", "${local.bucket_arn}/${local.results_prefix}/*"]
+    actions = ["s3:PutObject", "s3:AbortMultipartUpload", "s3:DeleteObject"]
+    # Retain legacy writes while existing runs finish or resume.
+    resources = distinct([for prefix in [local.work_prefix, local.results_prefix, local.metadata_prefix, "${local.s3_prefix}/work", "${local.s3_prefix}/results"] : "${local.bucket_arn}/${prefix}/*"])
   }
   dynamic "statement" {
     for_each = length(local.keys) > 0 ? [1] : []

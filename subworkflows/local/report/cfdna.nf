@@ -71,8 +71,10 @@ workflow CFDNA_REPORT {
             }
             .map { table ->
                 def meta = table.name.replace('_cfdna_stats.tsv', '')
-                tuple(id:meta,table)
+                tuple(meta, table)
             }
+            .join(ch_cramino.map { meta, path -> tuple(meta.id, meta) }.unique())
+            .map { id, table, meta -> tuple([id: meta.id, sample_id: meta.sample_id], table) }
 
         ch_stats_split =  ch_cramino_txt.split
             .collectFile { table ->
@@ -82,8 +84,10 @@ workflow CFDNA_REPORT {
             }
             .map { table ->
                 def meta = table.name.replace('_cfdna_stats.tsv', '')
-                tuple(id:meta,table)
+                tuple(meta, table)
             }
+            .join(ch_cramino.map { meta, path -> tuple(meta.id, meta) }.unique())
+            .map { id, table, meta -> tuple([id: meta.id, sample_id: meta.sample_id], table) }
 
         ch_quarto_table_full = ch_stats_full
             .map { meta, table ->
@@ -124,8 +128,10 @@ workflow CFDNA_REPORT {
             }
             .map { table ->
                 def meta = table.name.replace('_cfdna_stats.tsv', '')
-                tuple(id:meta,table)
+                tuple(meta, table)
             }
+            .join(ch_cramino.map { meta, path -> tuple(meta.id, meta) }.unique())
+            .map { id, table, meta -> tuple([id: meta.id, sample_id: meta.sample_id], table) }
 
         ch_quarto_table = ch_cramino_txt
             .map { meta, table ->
@@ -169,8 +175,10 @@ workflow CFDNA_REPORT {
             }
             .map { table ->
                 def meta = table.name.replace('_cfdna_stats.tsv', '')
-                tuple(id:meta,table)
-                }                                                             // Add back meta to the new table
+                tuple(meta, table)
+                }
+            .join(ch_cramino.map { meta, path -> tuple(meta.id, meta) }.unique())
+            .map { id, table, meta -> tuple([id: meta.id, sample_id: meta.sample_id], table) }
 
         ch_quarto_table = ch_stats
             .map { meta, table ->
