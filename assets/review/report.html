@@ -671,6 +671,7 @@
         ["provenance", "Provenance"],
         ["references", "References"],
       ];
+      const activeSections = new Set(data.report_sections || names.map(([id]) => id));
       const sections = {};
       for (const [id, label] of names) {
         const b = el("button", label);
@@ -678,21 +679,21 @@
         b.role = "tab";
         b.setAttribute("aria-controls", id);
         b.onclick = () => activate(id);
-        document.getElementById("navigation").append(b);
+        if (activeSections.has(id)) document.getElementById("navigation").append(b);
         const s = el("section", undefined, "section");
         s.id = id;
         s.role = "tabpanel";
         s.setAttribute("aria-labelledby", b.id);
         s.append(el("h2", label));
         sections[id] = s;
-        document.getElementById("report").append(s);
+        if (activeSections.has(id)) document.getElementById("report").append(s);
       }
       function activate(id) {
         if (id === "methods") id = "provenance";
-        if (!sections[id]) id = "overview";
+        if (!sections[id] || !activeSections.has(id)) id = "overview";
         for (const [k, s] of Object.entries(sections)) {
           s.classList.toggle("active", k === id);
-          document.getElementById("tab-" + k).setAttribute("aria-selected", String(k === id));
+          document.getElementById("tab-" + k)?.setAttribute("aria-selected", String(k === id));
         }
         history.replaceState(null, "", "#" + id);
         document.querySelectorAll("#" + id + " img[data-image]").forEach(loadImage);
@@ -1322,6 +1323,10 @@
         events = data.structural_events || [],
         selected = events.filter((e) => e.selected),
         fusionGroups = groupFusionCandidates(selected);
+      if (data.mode === "preliminary") {
+        const banner = el("p", "PRELIMINARY — sequencing incomplete", "warning");
+        document.querySelector("header").append(banner);
+      }
       const cards = el("div", undefined, "cards");
       for (const [label, value] of [
         ["Selected small variants", small.length],
@@ -1329,6 +1334,7 @@
         ["Junctions found by multiple callers", selected.filter((e) => e.consensus).length],
         ["Reference assembly", data.assembly],
       ]) {
+        if (data.mode === "preliminary" && label === "Selected small variants") continue;
         const c = el("div", undefined, "card");
         c.append(el("div", label, "muted"), el("div", String(value), "value"));
         cards.append(c);
@@ -1418,6 +1424,7 @@
           },
           { label: "Amino-acid changes", value: (r) => (r.amino_acid_changes || []).join("; ") || "None reported" },
         ]);
+      if (data.mode === "preliminary" && (pgx.nasvar || []).length) sections.nasvar.append(nasvarPgxPanel);
       sections.pgx.append(
         el(
           "p",
@@ -1975,19 +1982,20 @@
           "muted",
         ),
       );
-      table(
-        collapsed(sections.nasvar, "Copy-number intervals", "Detailed values reported by each caller."),
-        data.cnv || [],
-        [
-          { label: "Source", value: (r) => r.source },
-          { label: "Chromosome", value: (r) => r.chrom },
-          { label: "Start", value: (r) => r.start },
-          { label: "End", value: (r) => r.end },
-          { label: "Reported values", value: (r) => r.native_values.join(" | ") },
-          { label: "Details", detail: true },
-        ],
-        "copy-number intervals",
-      );
+      if (data.mode !== "preliminary")
+        table(
+          collapsed(sections.nasvar, "Copy-number intervals", "Detailed values reported by each caller."),
+          data.cnv || [],
+          [
+            { label: "Source", value: (r) => r.source },
+            { label: "Chromosome", value: (r) => r.chrom },
+            { label: "Start", value: (r) => r.start },
+            { label: "End", value: (r) => r.end },
+            { label: "Reported values", value: (r) => r.native_values.join(" | ") },
+            { label: "Details", detail: true },
+          ],
+          "copy-number intervals",
+        );
       table(
         panel(sections.sv, "Other structural evidence"),
         events.filter((e) => !e.selected),
@@ -2061,7 +2069,7 @@
         const expanded = el("div");
         expanded.innerHTML = data.extended_qc_html;
         sections.qc.append(expanded);
-      } else {
+      } else if (data.mode !== "preliminary") {
         panel(
           sections.qc,
           "Read length distributions",
@@ -2577,16 +2585,19 @@
             data.sample + ".small_variants.filtered_union.json",
           ]
         : [];
-      for (const name of [
-        ...unionFiles,
-        "small_variants.tsv.gz",
-        "structural_events.tsv.gz",
-        "caller_evidence.tsv.gz",
-        "manifest.json",
-      ]) {
+      const downloads =
+        data.download_files ||
+        [
+          ...unionFiles,
+          "small_variants.tsv.gz",
+          "structural_events.tsv.gz",
+          "caller_evidence.tsv.gz",
+          "manifest.json",
+        ].map((name) => ({ name, href: "review/" + encodeURIComponent(data.sample) + "/" + name }));
+      for (const file of downloads) {
         const p = el("p"),
-          a = el("a", name);
-        a.href = "review/" + encodeURIComponent(data.sample) + "/" + name;
+          a = el("a", file.name);
+        a.href = file.href;
         p.append(a);
         files.append(p);
       }

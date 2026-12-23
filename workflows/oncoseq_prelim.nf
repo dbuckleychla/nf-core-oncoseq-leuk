@@ -9,6 +9,17 @@ include { PRELIM_REPORT } from '../modules/local/prelim_report/main'
 include { resolveAnalysisOptions } from '../subworkflows/local/utils_nfcore_oncoseq_pipeline/validation'
 include { softwareVersionsToYAML } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 
+// Preliminary fusion review uses the same GFF breakpoint annotation as full review.
+def prelimGeneReference(source) {
+    def manifest_file = file(source ?: "${projectDir}/assets/CHLA_CPM_hg38.review.json", checkIfExists: true)
+    def manifest = new groovy.json.JsonSlurperClassic().parseText(manifest_file.text)
+    if (manifest.assembly != 'GRCh38' || !manifest.resources?.gff?.uri) {
+        throw new IllegalArgumentException('Preliminary fusion review requires a GRCh38 GFF in review_references')
+    }
+    def uri = manifest.resources.gff.uri.toString()
+    return file(uri.contains('://') || uri.startsWith('/') ? uri : manifest_file.parent.resolve(uri), checkIfExists: true)
+}
+
 workflow ONCOSEQ_PRELIM {
     take:
     samplesheet // channel: samplesheet read in from --input
@@ -85,7 +96,10 @@ workflow ONCOSEQ_PRELIM {
             }
             tuple([id: sample, sample_id: sample], entries.collect { it[0] }, entries.collect { it[1] })
         }
-    PRELIM_REPORT(ch_report, ch_provenance, ch_version_text)
+    PRELIM_REPORT(ch_report, ch_provenance, ch_version_text,
+        channel.value(file("${projectDir}/assets/review/report.html", checkIfExists: true)),
+        channel.value(prelimGeneReference(analysis_options.review_references)), ch_ref_fai,
+        channel.value(file(analysis_options.fusion_targets, checkIfExists: true)))
     softwareVersionsToYAML(ch_versions).collectFile(name: "software_versions_${analysis_options.trace_report_suffix}.yml",
         storeDir: "${analysis_options.pipeline_metadata_dir}/${analysis_options.run_id}/pipeline_info", newLine: true, sort: true)
 }

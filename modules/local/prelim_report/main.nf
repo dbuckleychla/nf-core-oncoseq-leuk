@@ -1,3 +1,7 @@
+def prelimReportQuote(value) {
+    "'" + value.toString().replace("'", "'\\''") + "'"
+}
+
 process PRELIM_REPORT {
     tag "$meta.id"
     label 'process_low'
@@ -7,6 +11,10 @@ process PRELIM_REPORT {
     tuple val(meta), val(kinds), path(evidence, stageAs: 'evidence??/*')
     val(provenance)
     val(versions)
+    path(template)
+    path(gff)
+    tuple val(ref_meta), path(fai)
+    path(known_fusions)
 
     output:
     tuple val(meta), path('preliminary'), emit: bundle
@@ -18,7 +26,8 @@ process PRELIM_REPORT {
         evidence: kinds.withIndex().collect { kind, i -> [kind: kind, path: files[i].toString()] }])
     def encoded = manifest.bytes.encodeBase64().toString()
     """
-    prelim_report.py --manifest-base64 '${encoded}' --outdir preliminary
+    prelim_report.py --manifest-base64 '${encoded}' --outdir preliminary \
+        --template ${prelimReportQuote(template)} --gff ${prelimReportQuote(gff)} --fai ${prelimReportQuote(fai)} --known-fusions ${prelimReportQuote(known_fusions)}
     """
 
     stub:
