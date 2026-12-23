@@ -1,7 +1,6 @@
 include { BASECALL_SIMPLEX } from '../subworkflows/local/basecalling/basecall_simplex'
 include { BASECALL_MULTIPLEX } from '../subworkflows/local/basecalling/basecall_multiplex'
 include { MAPPING } from '../subworkflows/local/mapping/mapping'
-include { CLASSY } from '../subworkflows/local/methylation_analysis/classy.nf'
 include { CLASSY_BLOOD_WORKFLOW } from '../subworkflows/local/methylation_analysis/classy_blood.nf'
 include { NASVAR } from '../subworkflows/local/variant_calling/nasvar_pipeline.nf'
 include { SV_CALLING } from '../subworkflows/local/variant_calling/sv_calling.nf'
@@ -45,13 +44,10 @@ workflow ONCOSEQ_PRELIM {
         ch_versions = ch_versions.mix(BASECALL_SIMPLEX.out.versions)
     }
     MAPPING(ch_reads, ch_ref, ch_ref_fai)
-    CLASSY(MAPPING.out.bam, ch_ref, tumor_type)
-    ch_versions = ch_versions.mix(MAPPING.out.versions).mix(CLASSY.out.versions)
+    ch_versions = ch_versions.mix(MAPPING.out.versions)
     ch_evidence = MAPPING.out.bam.map { meta, _bam, _bai -> tuple(meta, 'sample', []) }
         .mix(MAPPING.out.coverage.map { meta, path -> tuple(meta, 'qc:alignment', path) })
         .mix(MAPPING.out.alignment_qc.map { meta, path -> tuple(meta, 'qc:mapping', path) })
-        .mix(CLASSY.out.json.map { meta, path -> tuple(meta, 'classification:legacy', path) })
-        .mix(CLASSY.out.summary_plot.map { meta, path -> tuple(meta, 'classification:legacy_plot', path) })
     if (analysis_options.classy_blood) {
         CLASSY_BLOOD_WORKFLOW(MAPPING.out.bam, ch_ref)
         ch_versions = ch_versions.mix(CLASSY_BLOOD_WORKFLOW.out.versions)

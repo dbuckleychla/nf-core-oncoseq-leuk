@@ -120,7 +120,7 @@ NXF_VER=26.04.6 nextflow run . -profile aws,clinical \
     --prelim
 ```
 
-Preliminary analysis uses HAC `dna_r10.4.1_e8.2_400bps_hac@v5.2.0` with `5mCG_5hmCG@v2`, including when the clinical preset specifies SUP. Stage both exact models in the clinical model cache. It processes all supplied reads, runs methylation classification, NASVAR and Sniffles2/Severus/Stellerator fusion/SV calling, and retains SV annotation. It omits small variants, phasing, PharmCAT, QDNAseq/Delly CNV, extended QC and the full review report.
+Preliminary analysis uses HAC `dna_r10.4.1_e8.2_400bps_hac@v5.2.0` with `5mCG_5hmCG@v2`, including when the clinical preset specifies SUP. Stage both exact models in the clinical model cache. It processes all supplied reads, runs blood methylation classification, NASVAR and Sniffles2/Severus/Stellerator fusion/SV calling, and retains SV annotation. It omits small variants, phasing, PharmCAT, QDNAseq/Delly CNV, extended QC and the full review report. Preliminary mode skips legacy `CLASSY_COMBINED` and its report sections. Blood Classy supplies methylation classification; `--classy_blood false` omits classification entirely in preliminary mode.
 
 Compact results publish to `<outdir>/<sample>_PRELIM/`, including a clearly labelled `result/<sample>.prelim.html`, classification scores/plots, NASVAR JSON, SV VCFs/indexes, basic alignment QC and provenance. BAMs, uBAMs, FASTQ, genome-wide methylation pileups, coverage tracks and generic tool outputs remain unpublished even when other publication flags are enabled. Work storage still holds computational intermediates for resume and needs a separate retention policy.
 
