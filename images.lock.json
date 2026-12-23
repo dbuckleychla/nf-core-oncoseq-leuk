@@ -73,7 +73,8 @@
                 "QC_EXT_REFERENCE",
                 "QC_EXT_REPORT",
                 "QC_EXT_RUN_SUMMARY",
-                "CLASSY_BLOOD_TABLES"
+                "CLASSY_BLOOD_TABLES",
+                "PRELIM_REPORT"
             ]
         },
         "community.wave.seqera.io/library/pharmcat3:3.2.0--5126bb296d1e59ac": {

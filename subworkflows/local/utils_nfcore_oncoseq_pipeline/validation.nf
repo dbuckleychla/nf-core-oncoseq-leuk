@@ -1,4 +1,24 @@
+// Resolve mode policy without relying on mutable module parameter snapshots.
+def resolveAnalysisOptions(options) {
+    def resolved = options.collectEntries { key, value -> [(key): value] }
+    if (resolved.prelim) {
+        resolved += [basecall_model: 'dna_r10.4.1_e8.2_400bps_hac@v5.2.0',
+            m_bases: '5mCG_5hmCG@v2', qc_extended: false, report_review: false,
+            publish_ubam: false, publish_fastq: false, publish_intermediate_bams: false]
+    }
+    return resolved
+}
+
 def validateExecutionOptions(options, profiles, workDirectory) {
+    if (options.prelim) {
+        if (options.cfdna || options.realtime || options.time_series || options.input_ubam || options.skip_mapping || options.skip_basecalling) {
+            throw new IllegalArgumentException('--prelim requires a POD5 snapshot and cannot be combined with cfDNA, realtime, time_series or pre-basecalled input options')
+        }
+        if (!(options.genome in ['hg38', 'GRCh38'])) {
+            throw new IllegalArgumentException('--prelim currently requires hg38/GRCh38')
+        }
+    }
+
     if (!(options.run_id ==~ /[A-Za-z0-9][A-Za-z0-9._-]*/)) {
         throw new IllegalArgumentException('--run_id is required and must be a single safe path component')
     }

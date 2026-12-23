@@ -8,7 +8,7 @@
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 
-include { validateExecutionOptions } from './validation'
+include { validateExecutionOptions; resolveAnalysisOptions } from './validation'
 include { archiveRunInputs ; executionMetadata ; writeRunJson } from './run_metadata'
 
 include { UTILS_NFSCHEMA_PLUGIN     } from '../../nf-core/utils_nfschema_plugin'
@@ -47,6 +47,7 @@ workflow PIPELINE_INITIALISATION {
     vep_cache            //  string: path to Ensembl VEP cache directory
 
     main:
+    def analysis_options = resolveAnalysisOptions(params)
 
     ch_versions = channel.empty()
 
@@ -67,24 +68,25 @@ workflow PIPELINE_INITIALISATION {
         workflow,
         validate_params,
         "${projectDir}/nextflow_schema.json",
-        params.help,
-        params.help_full,
-        params.show_hidden,
-        params.before_text ?: "",
-        params.after_text ?: "",
+        analysis_options.help,
+        analysis_options.help_full,
+        analysis_options.show_hidden,
+        analysis_options.before_text ?: "",
+        analysis_options.after_text ?: "",
         "nextflow run . --input ${input_sheet} --basecall_model ${basecall_model} --ref_cache ${ref_cache} --vep_cache ${vep_cache} --outdir ${outdir}",
         false
     )
 
     // Retain input checks after help and version have exited.
     ['basecall_model', 'input', 'outdir', 'run_id', 'pipeline_metadata_dir'].each { name ->
-        if (params[name] == null) {
+        if (analysis_options[name] == null) {
             error("Parameter `${name}` is required but was not specified on the command line, params file, or config")
         }
     }
     ['qc_targets_bed', 'qc_sample_manifest', 'qc_cpg_panels', 'review_references', 'review_panel', 'bed', 'low_fidelity', 'sv_targets', 'fusion_targets', 'sv_exclude', 'snp_exclude', 'pharmcat_genes', 'report_template', 'ubam', 'vep_cache', 'ref_cache', 'dorado_model_cache', 'reference_aux_cache', 'input'].each { name ->
-        if (params[name] != null) {
-            file(params[name], checkIfExists: true)
+        def unused_prelim = analysis_options.prelim && name in ['qc_targets_bed', 'qc_sample_manifest', 'qc_cpg_panels', 'review_references', 'review_panel', 'snp_exclude', 'pharmcat_genes', 'report_template']
+        if (!unused_prelim && analysis_options[name] != null) {
+            file(analysis_options[name], checkIfExists: true)
         }
     }
 
@@ -96,17 +98,20 @@ workflow PIPELINE_INITIALISATION {
     )
 
 
-    validateExecutionOptions(params, workflow.profile, workflow.workDir.toUriString())
+    if (analysis_options.prelim) {
+        log.info "Preliminary snapshot: ${analysis_options.basecall_model}; compact publication; full review and extended QC omitted"
+    }
+    validateExecutionOptions(analysis_options, workflow.profile, workflow.workDir.toUriString())
 
-    log.info "Results root: ${params.outdir}"
-    log.info "Run metadata root: ${params.pipeline_metadata_dir}/${params.run_id}"
+    log.info "Results root: ${analysis_options.outdir}"
+    log.info "Run metadata root: ${analysis_options.pipeline_metadata_dir}/${analysis_options.run_id}"
     log.info "Nextflow work directory: ${workflow.workDir.toUriString()}"
-    archiveRunInputs()
+    archiveRunInputs(analysis_options)
 
     def cols = ['meta', 'project', 'input', 'ubam', 'kit', 'barcode',
                 'bed', 'padding', 'lf', 'purity', 'filter', 'tumor_type']
 
-    def inputRows = samplesheetToList(params.input, "${projectDir}/assets/schema_input.json")
+    def inputRows = samplesheetToList(analysis_options.input, "${projectDir}/assets/schema_input.json")
         .collect { row ->
             def values = [cols, row].transpose().collectEntries()
             if (values.meta.id in ['.', '..', '_runs'] || values.meta.id.contains('/') || values.meta.id.contains('\\')) {
@@ -118,15 +123,15 @@ workflow PIPELINE_INITIALISATION {
 
     ch_rows = channel.fromList(inputRows)
     def runSamples = inputRows.collect { row -> row.meta.id }
-    writeRunJson('execution_metadata', executionMetadata(runSamples))
+    writeRunJson('execution_metadata', executionMetadata(runSamples, false, analysis_options), analysis_options)
     workflow.onComplete {
-        writeRunJson('execution_metadata', executionMetadata(runSamples, true))
+        writeRunJson('execution_metadata', executionMetadata(runSamples, true, analysis_options), analysis_options)
     }
 
     // Global defaults
-    def ubam_ph     = file(params.ubam, checkIfExists: true)
-    def bed_default = file(params.bed, checkIfExists: true)
-    def lf_default  = file(params.low_fidelity, checkIfExists: true)
+    def ubam_ph     = file(analysis_options.ubam, checkIfExists: true)
+    def bed_default = file(analysis_options.bed, checkIfExists: true)
+    def lf_default  = file(analysis_options.low_fidelity, checkIfExists: true)
 
     // --- Main input: [ meta, input, ubam ] ---
     ch_in_samplesheet = ch_rows
@@ -149,7 +154,7 @@ workflow PIPELINE_INITIALISATION {
         .map    { row -> tuple([id: row.project], row.meta.id, row.barcode, row.kit) }
 
     // --- cfDNA: [ meta, purity, filter ] ---
-    ch_cfdna = params.cfdna
+    ch_cfdna = analysis_options.cfdna
         ? ch_rows.map { row ->
             if (!row.purity) {
                 error "Please provide sample purity estimation for sample: ${row.meta.id}"
@@ -169,16 +174,16 @@ workflow PIPELINE_INITIALISATION {
     ch_adaptive_branched = ch_rows
         .map { row ->
             if (!row.padding) {
-                def padding_kb = params.padding / 1000
+                def padding_kb = analysis_options.padding / 1000
                 log.warn("Using padding of ${padding_kb}kb around ROI for all samples")
             }
-            if (!row.bed && params.bed.toString().contains("v2.0.1-pre-merge-panel-20kb-pad.bed")) {
-                log.warn("Using default bed file ${params.bed} for all samples")
+            if (!row.bed && analysis_options.bed.toString().contains("v2.0.1-pre-merge-panel-20kb-pad.bed")) {
+                log.warn("Using default bed file ${analysis_options.bed} for all samples")
             }
             tuple(
                 row.meta,
                 row.bed ? file(row.bed) : bed_default,
-                row.padding instanceof Number ? row.padding : params.padding,
+                row.padding instanceof Number ? row.padding : analysis_options.padding,
                 row.lf  ? file(row.lf)  : lf_default
             )
         }
@@ -225,9 +230,9 @@ workflow PIPELINE_INITIALISATION {
         't2t'    : 'hs1'
     ]
 
-    ch_genome    = params.genome ? channel.of(params.genome) : channel.empty()
-    ch_ref_cache = params.ref_cache
-        ? channel.fromPath(params.ref_cache, checkIfExists: true)
+    ch_genome    = analysis_options.genome ? channel.of(analysis_options.genome) : channel.empty()
+    ch_ref_cache = analysis_options.ref_cache
+        ? channel.fromPath(analysis_options.ref_cache, checkIfExists: true)
         : channel.empty()
 
     ch_genome
@@ -238,7 +243,7 @@ workflow PIPELINE_INITIALISATION {
             def faiExts = ['.fa.fai', '.fasta.fai', '.fa.gz.fai', '.fasta.gz.fai']
 
             // Resolve genome
-            if (!genome) error "ERROR: No genome provided. Set params.genome or provide genome in samplesheet."
+            if (!genome) error "ERROR: No genome provided. Set analysis_options.genome or provide genome in samplesheet."
             def genomeRes = genomeMap[genome] ?: { error "ERROR: Unrecognized genome '${genome}'. Valid values: ${genomeMap.keySet().join(', ')}" }()
             def aliases   = genomeMap.findAll { k, v -> v == genomeRes }.keySet()
 
@@ -268,7 +273,7 @@ workflow PIPELINE_INITIALISATION {
                     def url = genomeRes == "hg38" ? "ftp://hgdownload.cse.ucsc.edu/goldenPath/${genomeRes}/bigZips/p14/${genomeRes}.p14.fa.gz"
                         : "ftp://hgdownload.cse.ucsc.edu/goldenPath/${genomeRes}/bigZips/${genomeRes}.fa.gz"
 
-                    if (params.clinical && !faFile) {
+                    if (analysis_options.clinical && !faFile) {
                         error "Clinical reference cache '${refFile}' has no FASTA for '${genome}'"
                     }
                     faFinal  = faFile  ?: file(url)
@@ -365,20 +370,20 @@ workflow PIPELINE_INITIALISATION {
     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     */
 
-    if (params.input_ubam || params.skip_basecalling || params.skip_mapping ) {
+    if (analysis_options.input_ubam || analysis_options.skip_basecalling || analysis_options.skip_mapping ) {
 
         ch_model = channel.empty()
         ch_modif = channel.empty()
 
     } else {
-        if (!params.m_bases) {
+        if (!analysis_options.m_bases) {
             log.warn("Tumor classification will be skipped — parameter --m_bases not set")
         }
 
-        def ref_cache_dir      = params.ref_cache ? file(params.ref_cache) : null
+        def ref_cache_dir      = analysis_options.ref_cache ? file(analysis_options.ref_cache) : null
         def ref_cache_resolved = ref_cache_dir ? (ref_cache_dir.isDirectory() ? ref_cache_dir.toUriString() : ref_cache_dir.parent.toUriString()) : null
-        def model_cache = params.dorado_model_cache
-            ? file(params.dorado_model_cache)
+        def model_cache = analysis_options.dorado_model_cache
+            ? file(analysis_options.dorado_model_cache)
             : (ref_cache_resolved ? file("${ref_cache_resolved}/dorado_models") : null)
 
         ch_model_dir = ref_cache_resolved
@@ -386,12 +391,12 @@ workflow PIPELINE_INITIALISATION {
             : channel.fromPath("${launchDir}")
 
         def model_resolved = model_cache
-            ? selectLatestModel(params.basecall_model, model_cache)
+            ? selectLatestModel(analysis_options.basecall_model, model_cache)
             : null
-        def modif_resolved = params.m_bases && model_resolved ?
-            selectLatestModif(model_cache, model_resolved, params.m_bases) :
+        def modif_resolved = analysis_options.m_bases && model_resolved ?
+            selectLatestModif(model_cache, model_resolved, analysis_options.m_bases) :
             null
-        if (params.clinical && (!model_resolved || (params.m_bases && !modif_resolved))) {
+        if (analysis_options.clinical && (!model_resolved || (analysis_options.m_bases && !modif_resolved))) {
             error 'Clinical Dorado models must be present at their exact versions in dorado_model_cache or ref_cache/dorado_models'
         }
         ch_modif = channel.fromPath("${projectDir}/assets/NOMOD")
@@ -405,13 +410,13 @@ workflow PIPELINE_INITIALISATION {
         }
 
         // download both
-        if (!model_resolved && !modif_resolved && params.m_bases) {
+        if (!model_resolved && !modif_resolved && analysis_options.m_bases) {
 
             DORADO_DOWNLOAD_LIST()
 
             ch_model_to_download_resolved = selectBaseModelDownload(
                 DORADO_DOWNLOAD_LIST.out.list,
-                params.basecall_model
+                analysis_options.basecall_model
             )
 
             ch_model_to_download = ch_model_to_download_resolved
@@ -421,7 +426,7 @@ workflow PIPELINE_INITIALISATION {
             ch_modif_to_download = selectModifiedModelDownload(
                 DORADO_DOWNLOAD_LIST.out.list,
                 ch_model_to_download_resolved,
-                params.m_bases
+                analysis_options.m_bases
             )
                 .combine(ch_model_dir)
                 .map { type, model -> tuple("modif", type, model)}
@@ -440,13 +445,13 @@ workflow PIPELINE_INITIALISATION {
                 .map { _type, model -> model }
 
         // download only model
-        } else if (!model_resolved && !params.m_bases) {
+        } else if (!model_resolved && !analysis_options.m_bases) {
 
             DORADO_DOWNLOAD_LIST()
 
             ch_model_to_download = selectBaseModelDownload(
                 DORADO_DOWNLOAD_LIST.out.list,
-                params.basecall_model
+                analysis_options.basecall_model
             )
             .combine(ch_model_dir)
             .map { type, model -> tuple("base", type, model)}
@@ -459,7 +464,7 @@ workflow PIPELINE_INITIALISATION {
                 .map { _type, model -> model }
 
         // download only modif
-        } else if (model_resolved && !modif_resolved && params.m_bases) {
+        } else if (model_resolved && !modif_resolved && analysis_options.m_bases) {
 
             DORADO_DOWNLOAD_LIST()
 
@@ -468,7 +473,7 @@ workflow PIPELINE_INITIALISATION {
             ch_modif_to_download = selectModifiedModelDownload(
                 DORADO_DOWNLOAD_LIST.out.list,
                 ch_model_match,
-                params.m_bases
+                analysis_options.m_bases
             )
                 .combine(ch_model_dir)
                 .map { type, model -> tuple("modif", type, model)}
@@ -488,33 +493,33 @@ workflow PIPELINE_INITIALISATION {
 
     // Use a supplied VEP cache when it contains the selected assembly. Otherwise,
     // download the exact cache required by the selected reference genome.
-    def vepCacheDetails = getVepCacheDetails(params.genome)
-    def refCacheFile = params.ref_cache ? file(params.ref_cache) : null
+    def vepCacheDetails = getVepCacheDetails(analysis_options.genome)
+    def refCacheFile = analysis_options.ref_cache ? file(analysis_options.ref_cache) : null
     def refCacheDir  = refCacheFile ? (refCacheFile.isDirectory() ? refCacheFile.toUriString() : refCacheFile.parent.toUriString()) : null
 
-    def vepCacheCandidates = params.vep_cache
-        ? [params.vep_cache]
+    def vepCacheCandidates = analysis_options.vep_cache
+        ? [analysis_options.vep_cache]
         : (refCacheDir ? ['vep', 'vep_cache'].collect { cacheName -> "${refCacheDir}/${cacheName}" } : [])
 
     def vepCacheDirectory = vepCacheCandidates.find { candidate ->
-        hasVepCache(candidate, vepCacheDetails, params.vep_version)
+        hasVepCache(candidate, vepCacheDetails, analysis_options.vep_version)
     }
 
-    if (params.clinical && !vepCacheDirectory) {
-        error "Clinical VEP cache must contain ${vepCacheDetails.species}/${params.vep_version}_${vepCacheDetails.assembly}"
+    if (analysis_options.clinical && !vepCacheDirectory) {
+        error "Clinical VEP cache must contain ${vepCacheDetails.species}/${analysis_options.vep_version}_${vepCacheDetails.assembly}"
     }
 
     if (vepCacheDirectory) {
         ch_vep_cache = channel.fromPath(vepCacheDirectory, checkIfExists: true).collect()
-        println "Using existing Ensembl VEP ${params.vep_version} cache for ${vepCacheDetails.assembly} from ${vepCacheDirectory}"
+        println "Using existing Ensembl VEP ${analysis_options.vep_version} cache for ${vepCacheDetails.assembly} from ${vepCacheDirectory}"
     } else {
-        log.info("Downloading Ensembl VEP ${params.vep_version} cache for ${vepCacheDetails.assembly}")
+        log.info("Downloading Ensembl VEP ${analysis_options.vep_version} cache for ${vepCacheDetails.assembly}")
 
         ch_vep_cache_to_download = channel.of([
-            [id: "${params.vep_version}_${vepCacheDetails.assembly}"],
+            [id: "${analysis_options.vep_version}_${vepCacheDetails.assembly}"],
             vepCacheDetails.assembly,
             vepCacheDetails.species,
-            params.vep_version
+            analysis_options.vep_version
         ])
 
         ENSEMBLVEP_DOWNLOAD(ch_vep_cache_to_download, true)
@@ -530,9 +535,9 @@ workflow PIPELINE_INITIALISATION {
     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     */
 
-    if (params.demux) {
+    if (analysis_options.demux) {
         channel
-            .fromList(samplesheetToList(params.input, "${projectDir}/assets/schema_input.json"))
+            .fromList(samplesheetToList(analysis_options.input, "${projectDir}/assets/schema_input.json"))
             .map {
                 meta, project, _input, _ubam, kit, barcode, _bed, _padding, _low_fidelity, _purity, _filter, _tumor_type ->
                 if (project && kit && !barcode ) {
@@ -547,7 +552,7 @@ workflow PIPELINE_INITIALISATION {
             }
     } else {
         channel
-            .fromList(samplesheetToList(params.input, "${projectDir}/assets/schema_input.json"))
+            .fromList(samplesheetToList(analysis_options.input, "${projectDir}/assets/schema_input.json"))
             .map {
                 _meta, _project, _input, _ubam, kit, barcode, _bed, _padding, _low_fidelity, _purity, _filter, _tumor_type ->
                 if (kit || barcode) {

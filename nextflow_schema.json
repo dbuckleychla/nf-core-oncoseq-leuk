@@ -600,6 +600,11 @@
             "enum": ["5mc", "5mc-plus-5hmc"],
             "default": "5mc",
             "description": "ALMA3 modification mode, independent of the basecalling model specification."
+        },
+        "prelim": {
+            "type": "boolean",
+            "default": false,
+            "description": "Compact HAC snapshot analysis with methylation, NASVAR and fusion/SV outputs under sample_PRELIM."
         }
     },
     "required": ["run_id", "pipeline_metadata_dir"]

@@ -108,6 +108,26 @@ nextflow run . -profile docker \
 
 This example assumes 10-kb padding in the analysis BED. Set `--padding` to match your BED, or `0` for an unpadded BED. The exact-target QC BED must contain the actual assay target intervals. Use `--classy_blood false` if selecting legacy classification instead of the private blood runtime.
 
+### Rush-case preliminary analysis
+
+Use `--prelim` for a stable snapshot of completed POD5 files while sequencing continues:
+
+```bash
+NXF_VER=26.04.6 nextflow run . -profile aws,clinical \
+    -params-file assets/CHLA_CPM_hg38.params.json \
+    --input snapshot.samplesheet.csv \
+    --run_id SYNTHETIC_DEMO_PRELIM \
+    --prelim
+```
+
+Preliminary analysis uses HAC `dna_r10.4.1_e8.2_400bps_hac@v5.2.0` with `5mCG_5hmCG@v2`, including when the clinical preset specifies SUP. Stage both exact models in the clinical model cache. It processes all supplied reads, runs methylation classification, NASVAR and Sniffles2/Severus/Stellerator fusion/SV calling, and retains SV annotation. It omits small variants, phasing, PharmCAT, QDNAseq/Delly CNV, extended QC and the full review report.
+
+Compact results publish to `<outdir>/<sample>_PRELIM/`, including a clearly labelled `result/<sample>.prelim.html`, classification scores/plots, NASVAR JSON, SV VCFs/indexes, basic alignment QC and provenance. BAMs, uBAMs, FASTQ, genome-wide methylation pileups, coverage tracks and generic tool outputs remain unpublished even when other publication flags are enabled. Work storage still holds computational intermediates for resume and needs a separate retention policy.
+
+Supply a stable snapshot of completed POD5 files. This mode runs once and does not watch a live sequencing directory. Use a distinct run ID/work directory for each new snapshot and reuse it with `-resume` only for that snapshot. It supports hg38/GRCh38 POD5 inputs, including demultiplexing, and cannot be combined with cfDNA, realtime, time-series or pre-basecalled input modes.
+
+The completed full SUP analysis publishes to `<outdir>/<sample>/` and supersedes preliminary findings. Preliminary results remain available without automatic deletion. Successive preliminary launches share the `_PRELIM` result directory and preserve execution provenance in the independent run archive. The report inventory identifies the files from its launch. Clinical HAC GPU execution and biological concordance require separate acceptance validation.
+
 ### Starting from a tagged uBAM
 
 ```csv

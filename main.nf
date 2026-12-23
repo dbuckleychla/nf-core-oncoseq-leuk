@@ -16,6 +16,8 @@
 */
 
 include { ONCOSEQ } from './workflows/oncoseq'
+include { resolveAnalysisOptions } from './subworkflows/local/utils_nfcore_oncoseq_pipeline/validation'
+include { ONCOSEQ_PRELIM } from './workflows/oncoseq_prelim'
 include { PIPELINE_INITIALISATION } from './subworkflows/local/utils_nfcore_oncoseq_pipeline'
 include { PIPELINE_COMPLETION } from './subworkflows/local/utils_nfcore_oncoseq_pipeline'
 
@@ -45,23 +47,44 @@ workflow NF_CORE_ONCOSEQ {
     //
     // WORKFLOW: Run pipeline
     //
-    ONCOSEQ(
-        samplesheet,
-        demux,
-        tumor_type,
-        cfdna_ss,
-        ref,
-        ref_fai,
-        genome,
-        ichor_bin,
-        mapq_wig,
-        basecall_model,
-        bed,
-        bed_nopad,
-        sv_targets,
-        vep_cache,
-        initial_versions,
-    )
+    if (params.prelim) {
+        ONCOSEQ_PRELIM(
+            samplesheet,
+            demux,
+            tumor_type,
+            cfdna_ss,
+            ref,
+            ref_fai,
+            genome,
+            ichor_bin,
+            mapq_wig,
+            basecall_model,
+            bed,
+            bed_nopad,
+            sv_targets,
+            vep_cache,
+            initial_versions,
+        )
+    }
+    else {
+        ONCOSEQ(
+            samplesheet,
+            demux,
+            tumor_type,
+            cfdna_ss,
+            ref,
+            ref_fai,
+            genome,
+            ichor_bin,
+            mapq_wig,
+            basecall_model,
+            bed,
+            bed_nopad,
+            sv_targets,
+            vep_cache,
+            initial_versions,
+        )
+    }
 }
 
 /*
@@ -72,6 +95,8 @@ workflow NF_CORE_ONCOSEQ {
 
 // Validate analysis paths and required inputs after the help/version exits.
 params {
+    // Compact HAC analysis of an incomplete sequencing snapshot.
+    prelim: Boolean = false
 
     clinical: Boolean
     report_review: Boolean = false
@@ -322,6 +347,7 @@ params {
 }
 
 workflow {
+    def analysis_options = resolveAnalysisOptions(params)
 
     //
     // SUBWORKFLOW: Run initialisation tasks
@@ -333,7 +359,7 @@ workflow {
         args,
         params.outdir,
         params.input,
-        params.basecall_model,
+        analysis_options.basecall_model,
         params.ref_cache,
         params.vep_cache,
     )
@@ -352,7 +378,7 @@ workflow {
             tuple(meta, input)
         }
 
-        ch_model = channel.of(params.basecall_model)
+        ch_model = channel.of(analysis_options.basecall_model)
     }
     else {
 
