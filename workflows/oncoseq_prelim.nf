@@ -37,6 +37,7 @@ workflow ONCOSEQ_PRELIM {
     targets // channel: list of genes with their position to represent in Figeno
     vep_cache
     initial_versions
+    source_inputs // channel: original input locations keyed by sample
 
     main:
     def analysis_options = resolveAnalysisOptions(params)
@@ -82,11 +83,14 @@ workflow ONCOSEQ_PRELIM {
     })
     ch_versions = ch_versions.mix(SV_CALLING.out.versions).mix(VCF_ANNOTATION.out.versions)
     ch_version_text = ch_versions.map { value -> value instanceof Path ? value.text : value.toString() }.toList()
-    ch_provenance = channel.value([run_id: analysis_options.run_id, execution: analysis_options.trace_report_suffix,
-        snapshot_launched: workflow.start.toString(), basecall_model: analysis_options.basecall_model,
-        m_bases: analysis_options.m_bases, nextflow_version: workflow.nextflow.version.toString(),
-        pipeline_version: workflow.manifest.version, commit_id: workflow.commitId,
-        metadata_root: "${analysis_options.pipeline_metadata_dir}/${analysis_options.run_id}"])
+    ch_provenance = source_inputs.map { sources ->
+        [run_id: analysis_options.run_id, execution: analysis_options.trace_report_suffix,
+            snapshot_launched: workflow.start.toString(), basecall_model: analysis_options.basecall_model,
+            m_bases: analysis_options.m_bases, nextflow_version: workflow.nextflow.version.toString(),
+            pipeline_version: workflow.manifest.version, commit_id: workflow.commitId,
+            metadata_root: "${analysis_options.pipeline_metadata_dir}/${analysis_options.run_id}",
+            sample_inputs: sources]
+    }
     ch_report = ch_evidence.map { meta, kind, paths -> tuple(meta.sample_id, kind, paths) }
         .groupTuple()
         .map { sample, kinds, paths ->

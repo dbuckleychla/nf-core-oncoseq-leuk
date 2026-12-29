@@ -41,6 +41,7 @@ workflow NF_CORE_ONCOSEQ {
     sv_targets // channel : list of genes with their position to represent in Figeno
     vep_cache
     initial_versions
+    source_inputs // channel: original input locations keyed by sample
 
     main:
 
@@ -64,6 +65,7 @@ workflow NF_CORE_ONCOSEQ {
             sv_targets,
             vep_cache,
             initial_versions,
+            source_inputs,
         )
     }
     else {
@@ -83,6 +85,7 @@ workflow NF_CORE_ONCOSEQ {
             sv_targets,
             vep_cache,
             initial_versions,
+            source_inputs,
         )
     }
 }
@@ -416,6 +419,7 @@ workflow {
         ch_sv_targets,
         ch_vep_cache,
         PIPELINE_INITIALISATION.out.versions,
+        PIPELINE_INITIALISATION.out.source_inputs,
     )
 
     //

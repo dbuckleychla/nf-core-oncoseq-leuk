@@ -2474,6 +2474,28 @@
         ],
         "workflow provenance",
       );
+      const inputRows = (provenance.input_locations || []).flatMap((row) =>
+        [
+          { kind: "Input (POD5 / FASTQ / BAM)", location: row.input },
+          { kind: "Basecalling resume uBAM", location: row.ubam },
+        ].filter((entry) => entry.location),
+      );
+      const inputPanel = panel(
+        sections.provenance,
+        "Original input locations",
+        "Original sample paths captured before staging. Primary inputs include POD5, FASTQ or BAM (including uBAM); basecalling resume uBAMs are listed separately.",
+      );
+      if (inputRows.length)
+        table(
+          inputPanel,
+          inputRows,
+          [
+            { label: "Input type", value: (r) => r.kind },
+            { label: "Original location", value: (r) => r.location },
+          ],
+          "input locations",
+        );
+      else inputPanel.append(el("p", "Original input locations were not recorded for this report.", "muted"));
       table(
         panel(
           sections.provenance,

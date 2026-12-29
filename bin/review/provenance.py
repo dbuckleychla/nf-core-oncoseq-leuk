@@ -14,6 +14,8 @@ WORKFLOW_FIELDS = ('pipeline', 'pipeline_version', 'nextflow_version', 'commit_i
 def recorded_context(raw):
     return dict(workflow={k: v for k, v in raw.get('workflow', {}).items() if k in WORKFLOW_FIELDS},
                 parameters={k: v for k, v in raw.get('parameters', {}).items() if k in PARAMETERS},
+                input_locations=[{k: row[k] for k in ('input', 'ubam') if row.get(k)}
+                                 for row in raw.get('input_locations', [])],
                 software_version_texts=list(raw.get('software_version_texts', [])))
 
 
@@ -74,6 +76,7 @@ def enrich(data, results_root=None):
     recorded = data.get('runtime_provenance', {})
     context = dict(workflow=dict(recorded.get('workflow', {})),
                    parameters={k: v for k, v in recorded.get('parameters', {}).items() if k in PARAMETERS},
+                   input_locations=recorded_context(recorded)['input_locations'],
                    versions=[], containers=[])
     for text in recorded.get('software_version_texts', []):
         context['versions'].extend(version_rows(text, 'Captured versions.yml'))

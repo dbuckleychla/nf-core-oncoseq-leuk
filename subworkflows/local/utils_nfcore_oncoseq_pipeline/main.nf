@@ -33,6 +33,17 @@ include { ENSEMBLVEP_DOWNLOAD     } from '../../../modules/nf-core/ensemblvep/do
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 
+def originalInputLocations(input_rows, default_ubam) {
+    input_rows.groupBy { row -> row.meta.id }.collectEntries { sample, rows ->
+        [(sample): rows.collect { row ->
+            def input = row.input instanceof Path ? row.input.toUriString() : row.input.toString()
+            def ubam = row.ubam ?: default_ubam
+            def ubam_uri = ubam instanceof Path ? ubam.toUriString() : ubam?.toString()
+            [input: input, ubam: ubam_uri && ubam_uri.tokenize('/').last() != 'NOFILE' ? ubam_uri : null]
+        }.unique()]
+    }
+}
+
 workflow PIPELINE_INITIALISATION {
 
     take:
@@ -121,6 +132,8 @@ workflow PIPELINE_INITIALISATION {
             values
         }
 
+    // Capture sources before staging or grouping inputs for demultiplexing.
+    ch_source_inputs = channel.value(originalInputLocations(inputRows, analysis_options.ubam))
     ch_rows = channel.fromList(inputRows)
     def runSamples = inputRows.collect { row -> row.meta.id }
     writeRunJson('execution_metadata', executionMetadata(runSamples, false, analysis_options), analysis_options)
@@ -566,6 +579,7 @@ workflow PIPELINE_INITIALISATION {
     bed_nopad   = ch_bednopad
     demux_sheet = ch_demux
     samplesheet = ch_in_samplesheet
+    source_inputs = ch_source_inputs
     tumor_type  = ch_tumor_type
     ref_fa      = ch_ref_fasta
     ref_fai     = ch_ref_fai

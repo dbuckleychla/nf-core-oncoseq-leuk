@@ -128,6 +128,7 @@ def render(manifest, outdir, template=None, gff=None, fai=None, known_fusions=No
                 classification=classification, classifier_workflow='classy_blood',
                 classifier_provenance=classifier_provenance, nasvar=native, coverage=[], cnv=[], figures=figures,
                 runtime_provenance={'workflow': workflow, 'parameters': parameters,
+                                    'input_locations': provenance.get('input_locations', []),
                                     'software_version_texts': manifest['versions']},
                 preliminary=provenance, references={'assembly': 'GRCh38', 'resources': {}},
                 warnings=['PRELIMINARY — sequencing incomplete. The completed full analysis supersedes these findings.'],

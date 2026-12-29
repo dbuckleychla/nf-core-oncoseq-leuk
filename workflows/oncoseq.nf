@@ -131,6 +131,7 @@ workflow ONCOSEQ {
     targets // channel: list of genes with their position to represent in Figeno
     vep_cache
     initial_versions
+    source_inputs // channel: original input locations keyed by sample
 
     main:
 
@@ -949,7 +950,9 @@ workflow ONCOSEQ {
         def provenance_workflow = [pipeline: workflow.manifest.name, pipeline_version: workflow.manifest.version,
             nextflow_version: workflow.nextflow.version.toString(), commit_id: workflow.commitId,
             revision: workflow.revision]
-        def ch_run_provenance = channel.value([workflow: provenance_workflow, parameters: provenance_params])
+        def ch_run_provenance = source_inputs.map { sources ->
+            [workflow: provenance_workflow, parameters: provenance_params, sample_inputs: sources]
+        }
         def ch_review_versions = ch_versions.unique()
             .map { version -> version instanceof Path ? version.text : version.toString() }.toList()
         REVIEW_REPORT(ch_review, ch_bam_for_calling, ch_ref, vep_cache, ch_run_provenance, ch_review_versions)

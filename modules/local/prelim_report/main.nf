@@ -22,7 +22,8 @@ process PRELIM_REPORT {
     script:
     def files = evidence instanceof Collection ? evidence.toList() : [evidence]
     def manifest = groovy.json.JsonOutput.toJson([sample: meta.sample_id,
-        provenance: provenance, versions: versions,
+        provenance: provenance.findAll { key, _value -> key != 'sample_inputs' } +
+            [input_locations: provenance.sample_inputs?.get(meta.sample_id) ?: []], versions: versions,
         evidence: kinds.withIndex().collect { kind, i -> [kind: kind, path: files[i].toString()] }])
     def encoded = manifest.bytes.encodeBase64().toString()
     """

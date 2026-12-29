@@ -29,7 +29,10 @@ process REVIEW_PREPARE {
     )
     def refs = groovy.json.JsonOutput.toJson(reference_manifest)
     def sample = reviewShellQuote(meta.id)
-    def provenance = groovy.json.JsonOutput.toJson(run_provenance)
+    def provenance = groovy.json.JsonOutput.toJson(
+        run_provenance.findAll { key, _value -> key != 'sample_inputs' } +
+        [input_locations: run_provenance.sample_inputs?.get(meta.sample_id ?: meta.id) ?: run_provenance.input_locations ?: []]
+    )
     """
     cat > inputs.json <<'REVIEW_INPUTS'
     ${inputs}
